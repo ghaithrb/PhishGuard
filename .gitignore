@@ -16,6 +16,10 @@
 
 # tooling
 /coverage
+ml-engine/models/*.joblib
+ml-engine/models/*.pkl
+ml-engine/models/evaluation-*.json
+ml-engine/datasets/*.csv
 .DS_Store
 *.tsbuildinfo
 npm-debug.log*

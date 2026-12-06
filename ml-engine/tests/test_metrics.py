@@ -1,5 +1,9 @@
 import importlib.util
 import unittest
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 @unittest.skipUnless(importlib.util.find_spec("sklearn"), "Install ml-engine/requirements.txt to run metric tests")
 class MetricsTests(unittest.TestCase):

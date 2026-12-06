@@ -216,10 +216,17 @@ grant select, delete on public.email_analyses, public.email_indicators, public.u
 grant select on public.audit_logs to authenticated;
 grant select, update on public.profiles to authenticated;
 grant select on public.roles, public.user_roles to authenticated;
+grant all on public.profiles, public.roles, public.user_roles, public.email_analyses,
+  public.email_indicators, public.urls, public.url_scan_results, public.analysis_findings,
+  public.ml_predictions, public.threat_intelligence, public.audit_logs,
+  public.rate_limit_buckets to service_role;
+grant usage, select on all sequences in schema public to service_role;
 
 create or replace function public.delete_expired_analyses()
 returns integer language plpgsql security definer set search_path = '' as $$
-declare affected integer;
+declare
+  affected integer;
+  deleted_extra integer;
 begin
   with expired as (
     delete from public.email_analyses a using public.profiles p
@@ -230,6 +237,12 @@ begin
   insert into public.audit_logs(user_id, action, resource_type, resource_id, metadata)
   select user_id, 'analysis.retention_deleted', 'email_analysis', id, '{}'::jsonb from expired;
   get diagnostics affected = row_count;
+  delete from public.threat_intelligence where expires_at <= now();
+  get diagnostics deleted_extra = row_count;
+  affected := affected + deleted_extra;
+  delete from public.rate_limit_buckets where reset_at < now();
+  get diagnostics deleted_extra = row_count;
+  affected := affected + deleted_extra;
   return affected;
 end;
 $$;

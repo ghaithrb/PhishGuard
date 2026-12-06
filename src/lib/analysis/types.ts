@@ -47,6 +47,7 @@ export interface AnalysisResult {
   categories: CategorySignal[];
   urls: UrlInspection[];
   ml: { available: boolean; label: "phishing" | "legitimate" | null; confidence: number | null; modelVersion: string | null };
+  providerResults?: Array<{ provider: string; verdict: "malicious" | "clean" | "unknown" | "error"; attribution: string; detail: string }>;
   recommendations: string[];
   createdAt: string;
 }

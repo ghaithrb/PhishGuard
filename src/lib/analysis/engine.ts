@@ -17,10 +17,10 @@ function authenticationSignal(headers: Record<string, string>) {
   if (!auth) return { available: false, risk: 0, findings: [] as Finding[] };
   const authserv = auth.match(/^\s*([^;\s]+)/)?.[1]?.toLowerCase() || "";
   const trusted = (process.env.TRUSTED_AUTH_SERVERS || "").split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
-  if (!authserv || !trusted.includes(authserv)) return {
-    available: false, risk: 0,
-    findings: [{ id: "auth-unverified-header", category: "authentication", severity: "info", title: "Authentication header is unverified", description: "This Authentication-Results value was supplied with the message and could be forged. It is shown as context, not used to confirm authentication.", evidence: `authserv-id: ${authserv || "missing"}`, recommendation: "Only trust authentication results added by your receiving mail gateway.", risk: 0 }],
-  };
+  if (!authserv || !trusted.includes(authserv)) {
+    const finding: Finding = { id: "auth-unverified-header", category: "authentication", severity: "info", title: "Authentication header is unverified", description: "This Authentication-Results value was supplied with the message and could be forged. It is shown as context, not used to confirm authentication.", evidence: `authserv-id: ${authserv || "missing"}`, recommendation: "Only trust authentication results added by your receiving mail gateway.", risk: 0 };
+    return { available: false, risk: 0, findings: [finding] };
+  }
   const findings: Finding[] = [];
   for (const mechanism of ["spf", "dkim", "dmarc"] as const) {
     const match = auth.match(new RegExp(`\\b${mechanism}\\s*=\\s*([a-z]+)`, "i"));
@@ -78,7 +78,7 @@ export function analyzeMessage(input: AnalysisInput, options: AnalysisOptions = 
   const available = categories.filter((category) => category.available && category.category in WEIGHTS);
   const availableWeight = available.reduce((sum, signal) => sum + WEIGHTS[signal.category as keyof typeof WEIGHTS], 0);
   const coveragePercent = Math.round(availableWeight);
-  const riskScore = availableWeight ? Math.round(available.reduce((sum, signal) => sum + signal.risk * WEIGHTS[signal.category as keyof typeof WEIGHTS], 0) / availableWeight) : 0;
+  const riskScore = availableWeight ? Math.min(100, Math.round(available.reduce((sum, signal) => sum + signal.risk * WEIGHTS[signal.category as keyof typeof WEIGHTS], 0) / availableWeight)) : 0;
   let verdict: AnalysisResult["verdict"] = riskScore >= 70 ? "PHISHING" : riskScore >= 30 ? "SUSPICIOUS" : "SAFE";
   if (verdict === "SAFE" && coveragePercent < 35) verdict = "SUSPICIOUS";
   const summary = verdict === "SAFE"
@@ -93,6 +93,7 @@ export function analyzeMessage(input: AnalysisInput, options: AnalysisOptions = 
     verdict, riskScore, coveragePercent, scoreIsProbability: false, summary,
     findings: findings.sort((a, b) => b.risk - a.risk), categories, urls,
     ml: { available: Boolean(options.ml), label: options.ml?.label || null, confidence: options.ml?.confidence ?? null, modelVersion: options.ml?.modelVersion || null },
+    providerResults: options.reputation || [],
     recommendations, createdAt: new Date().toISOString(),
   };
 }

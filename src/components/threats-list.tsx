@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-interface ThreatRow { id: string; value: string; created_at: string; providerResults: Array<{ provider: string; verdict: string; checked_at: string }> }
+interface ThreatRow { id: string; value: string; created_at: string; providerResults: Array<{ provider: string; verdict: string; checked_at: string; detail: string }> }
 
 export function ThreatsList() {
   const [data, setData] = useState<ThreatRow[]>([]);
@@ -17,6 +17,6 @@ export function ThreatsList() {
     }).catch((error: unknown) => { if (active) setMessage(error instanceof Error ? error.message : "Threat indicators could not be loaded."); });
     return () => { active = false; };
   }, []);
-  return <section className="history-panel">{message && <p className="quiet-empty" role="status">{message}</p>}{data.length > 0 && <div className="table-scroll"><table className="history-table"><thead><tr><th>Indicator</th><th>Reputation providers</th><th>Added</th></tr></thead><tbody>{data.map((row) => <tr key={row.id}><td><code>{row.value}</code></td><td>{row.providerResults.length ? row.providerResults.map((provider) => <span className={`verdict-chip ${provider.verdict === "malicious" ? "phishing" : provider.verdict}`} key={provider.provider}>{provider.provider}: {provider.verdict}</span>) : <span>Not checked</span>}</td><td>{new Date(row.created_at).toLocaleString()}</td></tr>)}</tbody></table></div>}</section>;
+  return <section className="history-panel">{message && <p className="quiet-empty" role="status">{message}</p>}{data.length > 0 && <div className="table-scroll"><table className="history-table"><thead><tr><th>Indicator</th><th>Reputation providers</th><th>Added</th></tr></thead><tbody>{data.map((row) => <tr key={row.id}><td><code>{row.value}</code></td><td>{row.providerResults.length ? <div className="threat-provider-list">{row.providerResults.map((provider) => <span className={`verdict-chip ${provider.verdict === "malicious" ? "phishing" : provider.verdict}`} key={provider.provider}>{provider.provider}: {provider.verdict}{provider.detail ? ` · ${provider.detail}` : ""}</span>)}</div> : <span>Not checked</span>}</td><td>{new Date(row.created_at).toLocaleString()}</td></tr>)}</tbody></table></div>}</section>;
 }
 

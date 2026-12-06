@@ -20,7 +20,8 @@ Use `--model random_forest` to train the alternative TF-IDF plus Random Forest m
 Copy a reviewed artifact to a private deployment path. Set `PG_MODEL_PATH` to the artifact path and `ML_SERVICE_API_KEY` to a strong random secret in the ML service. Start FastAPI with:
 
 ```bash
-uvicorn ml-engine.api.main:app --host 0.0.0.0 --port 8000
+cd ml-engine
+uvicorn api.main:app --host 0.0.0.0 --port 8000
 ```
 
 Set `ML_SERVICE_URL` to the service base URL and the same `ML_SERVICE_API_KEY` only in the PhishGuard server environment. The Next.js scanner sends message text only after the user opts in for that scan. The API requires bearer authentication, caps text at 100 KB, has a request timeout, and has no interactive docs endpoint. Host this service separately from the Vercel web app; the web app does not train models or run a long-lived Python process.

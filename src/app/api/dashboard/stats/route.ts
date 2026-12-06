@@ -18,10 +18,6 @@ export async function GET(request: NextRequest) {
   if (counts.some((item) => item.error)) return NextResponse.json({ ok: false, error: { code: "STATS_UNAVAILABLE", message: "Dashboard data is temporarily unavailable." } }, { status: 500 });
   const activity = counts[5].data || [];
   const daily = new Map<string, { date: string; safe: number; suspicious: number; phishing: number }>();
-  for (let offset = 29; offset >= 0; offset--) {
-    const date = new Date(Date.now() - offset * 86400000).toISOString().slice(0, 10);
-    daily.set(date, { date, safe: 0, suspicious: 0, phishing: 0 });
-  }
   for (const row of activity) daily.set(row.day, { date: row.day, safe: row.safe, suspicious: row.suspicious, phishing: row.phishing });
   return NextResponse.json({ ok: true, data: {
     total: counts[0].count || 0, phishing: counts[1].count || 0, suspicious: counts[2].count || 0,

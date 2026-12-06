@@ -31,4 +31,7 @@ def load_dataset(path: str | Path) -> list[dict[str, str]]:
             rows.append({"text": text, "label": label})
     if len(rows) < 10 or {row["label"] for row in rows} != LABELS:
         raise ValueError("Provide at least 10 unique rows with both legitimate and phishing labels.")
+    counts = {label: sum(row["label"] == label for row in rows) for label in LABELS}
+    if min(counts.values()) < 2:
+        raise ValueError("Provide at least two unique examples for each label so a stratified split is possible.")
     return rows

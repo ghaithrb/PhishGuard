@@ -2,7 +2,10 @@ import csv
 from pathlib import Path
 import tempfile
 import unittest
+import sys
 
+ML_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ML_ROOT))
 from training.dataset import load_dataset
 
 

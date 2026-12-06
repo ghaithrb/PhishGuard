@@ -20,6 +20,8 @@ export function AnalysisResultView({ result, saved, analysisId }: { result: Anal
       </div>
       {result.urls.length > 0 && <div className="result-section"><h3>URLs inspected <span>{result.urls.length}</span></h3><ul className="indicator-list">{result.urls.map((url) => <li key={url.normalized || url.original}><code>{url.hostname || "Invalid URL"}</code><span>{url.findings.length ? `${url.findings.length} heuristic signal(s)` : "No URL pattern signal"}</span></li>)}</ul></div>}
       <div className="result-section"><h3>Recommended next steps</h3><ul className="recommendations">{result.recommendations.map((recommendation) => <li key={recommendation}>{recommendation}</li>)}</ul></div>
+      {result.ml.available && <div className="result-section"><h3>Machine learning result</h3><p className="result-summary">Model label: {result.ml.label}. Raw model confidence: {Math.round((result.ml.confidence || 0) * 100)}% (not a calibrated probability). Version: {result.ml.modelVersion || "unknown"}.</p></div>}
+      {result.providerResults && result.providerResults.length > 0 && <div className="result-section"><h3>Threat intelligence providers</h3><ul className="indicator-list">{result.providerResults.map((provider) => <li key={provider.provider}><b>{provider.attribution}</b><span className={`provider-state ${provider.verdict}`}>{provider.verdict}: {provider.detail}</span></li>)}</ul></div>}
       <div className="result-footer"><span>{saved ? "Saved to your analysis history." : "This result is not saved to an account."}</span><span>{new Date(result.createdAt).toLocaleString()}</span>{saved && analysisId && <Link href={`/dashboard/reports/${analysisId}`}>View report</Link>}</div>
     </section>
   );

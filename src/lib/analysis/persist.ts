@@ -9,7 +9,7 @@ export async function saveEmailAnalysis(user: User, source: "text" | "eml", inpu
     user_id: user.id, source, subject: input.subject || "", sender: input.sender || "",
     verdict: result.verdict, risk_score: result.riskScore, coverage_percent: result.coveragePercent,
     summary: result.summary, model_version: result.ml.modelVersion,
-    metadata: { score_is_probability: false, categories: result.categories, recommendations: result.recommendations },
+    metadata: { score_is_probability: false, categories: result.categories, recommendations: result.recommendations, provider_results: result.providerResults || [] },
   }).select("id").single();
   if (error || !data) return { id: null, saved: false };
   const findings = result.findings.map((finding: Finding) => ({

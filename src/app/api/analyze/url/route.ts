@@ -32,13 +32,14 @@ export async function POST(request: NextRequest) {
   const riskScore = Math.min(100, Math.max(0, findings.reduce((sum, finding) => sum + finding.risk, 0)));
   let verdict: AnalysisResult["verdict"] = riskScore >= 70 ? "PHISHING" : riskScore >= 30 ? "SUSPICIOUS" : "SAFE";
   if (!parsed.data.shareWithProviders && riskScore < 30) verdict = "SUSPICIOUS";
-  const coveragePercent = parsed.data.shareWithProviders ? (reputation.some((item) => item.verdict === "error" || item.verdict === "unknown") ? 50 : 100) : 30;
+  const respondingProviders = reputation.filter((item) => item.verdict === "clean" || item.verdict === "malicious").length;
+  const coveragePercent = parsed.data.shareWithProviders ? Math.round(30 + (70 * respondingProviders / 3)) : 30;
   if (verdict === "SAFE" && coveragePercent < 35) verdict = "SUSPICIOUS";
   const result: AnalysisResult = {
     verdict, riskScore, coveragePercent, scoreIsProbability: false,
     summary: verdict === "SAFE" ? "No provider or heuristic threat signal was found. This does not guarantee the URL is safe." : verdict === "PHISHING" ? "Strong risk signals were found. Do not visit this URL." : "Available checks are limited or produced suspicious signals; confirm the destination before opening it.",
     findings, categories: [{ category: "url", available: true, risk: riskScore, note: "URL inspected without opening it" }, { category: "reputation", available: reputation.length > 0, risk: malicious.length ? 100 : 0, note: reputation.length ? "Provider results available" : "No external reputation check performed" }],
-    urls: [inspection], ml: { available: false, label: null, confidence: null, modelVersion: null },
+    urls: [inspection], ml: { available: false, label: null, confidence: null, modelVersion: null }, providerResults: reputation,
     recommendations: findings.map((finding) => finding.recommendation).filter((value, index, values) => values.indexOf(value) === index), createdAt: new Date().toISOString(),
   };
   if (!result.recommendations.length) result.recommendations.push("No reputation evidence is available. Confirm the destination through a trusted source before opening it.");

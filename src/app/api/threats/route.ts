@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     const hash = createHash("sha256").update(row.value).digest("hex");
     const cached = combined.get(hash) || { ...row, providerResults: [] };
     if (new Date(row.created_at) > new Date(cached.created_at)) cached.created_at = row.created_at;
-    cached.providerResults = (intelligence.data || []).filter((item) => item.indicator_hash === hash).map((item) => ({ provider: item.provider, verdict: item.verdict, checked_at: item.checked_at }));
+    cached.providerResults = (intelligence.data || []).filter((item) => item.indicator_hash === hash).map((item) => ({ provider: item.provider, verdict: item.verdict, checked_at: item.checked_at, detail: (item.details as { detail?: string } | null)?.detail || "" }));
     combined.set(hash, cached);
   }
   return NextResponse.json({ ok: true, data: [...combined.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 100) });
