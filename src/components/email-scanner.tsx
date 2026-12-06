@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { AnalysisResult } from "@/lib/analysis/types";
 import { AnalysisResultView } from "@/components/analysis-result";
 
-interface ScanResponse { ok: boolean; analysis?: AnalysisResult; saved?: boolean; analysisId?: string | null; error?: { message?: string }; extracted?: { sender: string; recipient: string; subject: string; attachmentCount: number; warnings: string[] } }
+interface ScanResponse { ok: boolean; analysis?: AnalysisResult; saved?: boolean; analysisId?: string | null; error?: { message?: string }; extracted?: { sender: string; recipient: string; replyTo: string; subject: string; date: string | null; attachments: Array<{ filename: string | null; contentType: string; sizeBytes: number | null }>; warnings: string[] } }
 
 export function EmailScanner() {
   const [mode, setMode] = useState<"text" | "file">("text");
@@ -83,7 +83,7 @@ export function EmailScanner() {
       <button className="button button-primary scanner-submit" type="submit" disabled={busy || (mode === "file" && !file)}>{busy ? `Analyzing${mode === "file" && progress > 0 ? ` · ${progress}%` : "…"}` : "Analyze email"}</button>
       <p className="scanner-note">Never open links from a suspicious message. Analysis is heuristic and cannot guarantee safety.</p>
     </form>
-    {response?.extracted && <section className="extracted-card"><h2>Extracted message details</h2><dl><dt>From</dt><dd>{response.extracted.sender || "Not present"}</dd><dt>To</dt><dd>{response.extracted.recipient || "Not present"}</dd><dt>Subject</dt><dd>{response.extracted.subject || "Not present"}</dd><dt>Attachments</dt><dd>{response.extracted.attachmentCount} metadata record(s), not opened</dd></dl></section>}
+    {response?.extracted && <section className="extracted-card"><h2>Extracted message details</h2><dl><dt>From</dt><dd>{response.extracted.sender || "Not present"}</dd><dt>To</dt><dd>{response.extracted.recipient || "Not present"}</dd><dt>Reply-To</dt><dd>{response.extracted.replyTo || "Not present"}</dd><dt>Subject</dt><dd>{response.extracted.subject || "Not present"}</dd><dt>Date</dt><dd>{response.extracted.date || "Not present"}</dd><dt>Attachments</dt><dd>{response.extracted.attachments.length ? response.extracted.attachments.map((item, index) => <span className="attachment-meta" key={`${item.filename || "attachment"}-${index}`}>{item.filename || "Unnamed attachment"} · {item.contentType} · {item.sizeBytes ?? "unknown"} bytes · not opened</span>) : "No attachments found"}</dd></dl>{response.extracted.warnings.map((warning) => <p className="quiet-empty" key={warning}>{warning}</p>)}</section>}
     {response?.analysis && <AnalysisResultView result={response.analysis} saved={Boolean(response.saved)} analysisId={response.analysisId} />}
   </div>;
 }

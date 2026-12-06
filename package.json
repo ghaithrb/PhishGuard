@@ -7,8 +7,11 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:ml": "python3 -m unittest discover -s ml-engine/tests -p 'test_*.py'"
   },
+  "engines": { "node": ">=22.6.0" },
   "dependencies": {
     "@hookform/resolvers": "7.0.12",
     "@radix-ui/react-slot": "1.5.1",

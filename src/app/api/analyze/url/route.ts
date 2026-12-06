@@ -29,7 +29,9 @@ export async function POST(request: NextRequest) {
   const malicious = reputation.filter((item) => item.verdict === "malicious");
   const findings = [...inspection.findings];
   if (malicious.length) findings.push({ id: "provider-reputation-hit", category: "reputation", severity: "critical", title: "Threat intelligence match", description: `${malicious.length} provider(s) returned a malicious match.`, evidence: malicious.map((item) => `${item.attribution}: ${item.detail}`).join("; "), recommendation: "Do not visit this URL. Report it through your organization’s security process.", risk: Math.min(100, 75 + 10 * (malicious.length - 1)) });
-  const riskScore = Math.min(100, Math.max(0, findings.reduce((sum, finding) => sum + finding.risk, 0)));
+  const heuristicScore = Math.min(65, findings.filter((finding) => finding.category === "url").reduce((sum, finding) => sum + finding.risk, 0));
+  const reputationScore = malicious.length ? Math.min(100, 75 + 10 * (malicious.length - 1)) : 0;
+  const riskScore = Math.min(100, Math.max(heuristicScore, reputationScore));
   let verdict: AnalysisResult["verdict"] = riskScore >= 70 ? "PHISHING" : riskScore >= 30 ? "SUSPICIOUS" : "SAFE";
   if (!parsed.data.shareWithProviders && riskScore < 30) verdict = "SUSPICIOUS";
   const respondingProviders = reputation.filter((item) => item.verdict === "clean" || item.verdict === "malicious").length;

@@ -7,10 +7,10 @@ export async function GET(request: NextRequest) {
   if (!auth.identity || !("user" in auth.identity)) return NextResponse.json({ ok: false, error: { code: "UNAUTHENTICATED", message: "Sign in to view dashboard statistics." } }, { status: 401 });
   const db = auth.identity.supabase;
   const counts = await Promise.all([
-    db.from("email_analyses").select("id", { count: "exact", head: true }),
-    db.from("email_analyses").select("id", { count: "exact", head: true }).eq("verdict", "PHISHING"),
-    db.from("email_analyses").select("id", { count: "exact", head: true }).eq("verdict", "SUSPICIOUS"),
-    db.from("email_analyses").select("id", { count: "exact", head: true }).eq("verdict", "SAFE"),
+    db.from("email_analyses").select("id", { count: "exact", head: true }).in("source", ["text", "eml"]),
+    db.from("email_analyses").select("id", { count: "exact", head: true }).in("source", ["text", "eml"]).eq("verdict", "PHISHING"),
+    db.from("email_analyses").select("id", { count: "exact", head: true }).in("source", ["text", "eml"]).eq("verdict", "SUSPICIOUS"),
+    db.from("email_analyses").select("id", { count: "exact", head: true }).in("source", ["text", "eml"]).eq("verdict", "SAFE"),
     db.from("urls").select("id", { count: "exact", head: true }),
     db.rpc("get_analysis_activity", { p_days: 30 }),
     db.from("email_analyses").select("id,source,subject,sender,verdict,risk_score,created_at").order("created_at", { ascending: false }).limit(8),

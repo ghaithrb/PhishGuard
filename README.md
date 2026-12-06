@@ -2,12 +2,13 @@
 
 **Intelligent Email Threat Detection** — a security workspace for inspecting suspicious messages, reviewing URLs, and understanding the evidence behind a risk assessment.
 
-This repository is being built in milestones. The current Phase 1 foundation includes the public landing page, the responsive workspace shell, and an honest dashboard preview. Authentication, persistence, analysis, and threat-provider integrations are not connected yet. Dashboard values are intentionally empty until they come from real data.
+PhishGuard combines local heuristics, optional consent-based reputation checks, and an optional separately hosted ML classifier. It does not open submitted links, execute email HTML or attachments, store raw email bodies, or present a risk score as a calibrated probability. No trained model, dataset, or evaluation metric is bundled.
 
 ## Requirements
 
-- Node.js 20.9 or newer
-- npm
+- Node.js 22.6 or newer and npm
+- Python 3.11 or newer only for the optional ML pipeline
+- A Supabase project for sign-in, saved history, reports, retention, and distributed rate limiting
 
 ## Run locally
 
@@ -17,41 +18,74 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The public landing page is at `/`; the Phase 1 workspace preview is at `/dashboard`.
+Open [http://localhost:3000](http://localhost:3000). Without Supabase credentials, email and URL scans still work in local mode, but sign-in, history, and persistence are unavailable. With Supabase configured, authenticated users can save and review their own results.
 
-## Available commands
+## Commands
 
 ```bash
-npm run dev        # Start the local development server
-npm run lint       # Run ESLint
-npm run typecheck  # Run the TypeScript checker
-npm run build      # Create a production build with Webpack
-npm run start      # Serve the production build
+npm run dev         # Start the development server
+npm run lint        # Run ESLint
+npm run typecheck   # Run TypeScript strict checks
+npm test            # Run parser, scoring, URL, upload, and redirect tests
+npm run test:ml     # Run Python ML data/evaluation unit tests
+npm run build       # Create a production build with Webpack
+npm run start       # Serve the production build
 ```
 
-## Technology
+The SQL RLS smoke test is in `supabase/tests/rls.sql`; run it against a disposable Supabase local database after applying migrations.
 
-- Next.js App Router, React, and TypeScript
-- Tailwind CSS v4, shadcn/ui configuration, and a reusable PhishGuard design system
-- Lucide React icons
-- Supabase, Zod, React Hook Form, and Recharts dependencies for upcoming application phases
-- A restrictive baseline Content Security Policy and common browser security headers in `next.config.ts`
+## Implemented capabilities
+
+- Public marketing page and responsive, accessible workspace navigation.
+- Supabase Auth registration, sign-in, callback, sign-out, password update, profile settings, and account deletion.
+- PostgreSQL migrations for profiles/roles, analysis metadata, findings, URL indicators/results, ML predictions, threat cache, audit logs, and shared rate limiting.
+- Owner-scoped RLS. Authenticated clients can read and remove their own records; analysis writes use the server-only service role after server-side Auth verification.
+- Email text analysis and bounded EML upload with MIME/header parsing, safe HTML-to-text extraction, URL and attachment metadata, and a 2 MB upload limit.
+- Explainable sender, content, URL, and trusted-gateway authentication signals; missing checks are shown separately from failed checks.
+- URL inspection without fetching the target, with private/local destination detection and optional Google Safe Browsing, URLhaus, and VirusTotal lookups.
+- User-owned analysis history with search, verdict/date filters, risk sorting, pagination, and deletion.
+- Real dashboard counts and daily activity, threat indicator history, report pages, JSON downloads, and PDF exports.
+- Optional opt-in ML inference and a separate Python TF-IDF training/evaluation service. If no model is configured, the ML signal remains unavailable.
+- Server-side rate limiting, privacy-conscious retention settings and cleanup, audit records, security headers, and Vercel Cron configuration.
+
+## Supabase setup
+
+1. Create a Supabase project and configure email/password Auth and the allowed callback URL `/auth/callback`.
+2. Apply `supabase/migrations/0001_initial_schema.sql` using the Supabase SQL Editor or Supabase CLI migrations.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the web application.
+4. Set `SUPABASE_SERVICE_ROLE_KEY` only in server environments. It is required for safe server-side persistence, threat cache writes, audit writes, account deletion, and the shared rate limiter. Never use it in browser code or expose it with a `NEXT_PUBLIC_` prefix.
+5. Add the public app URL to `NEXT_PUBLIC_SITE_URL` and Supabase Auth redirect allow-list for registration confirmation.
+
+The migration creates a `profiles` row and the basic `user` role when Supabase Auth creates an account. It does not make a second password table. Admin assignment is a database-operator task; clients cannot grant themselves roles.
 
 ## Environment variables
 
-Copy `.env.example` to `.env.local`. Supabase and threat-intelligence credentials are not needed for the Phase 1 preview. Add provider secrets only to the server environment; never expose secret keys through `NEXT_PUBLIC_*` variables. No secrets are included in this repository.
+Copy `.env.example` and configure only the services you use. Provider keys and service credentials must remain server-only.
 
-## Planned milestones
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Supabase browser-safe project configuration.
+- `SUPABASE_SERVICE_ROLE_KEY`: server-only trusted writes, cache, audit, cleanup, account deletion, and distributed rate limiting.
+- `TRUSTED_AUTH_SERVERS`: comma-separated exact `authserv-id` values from the receiving mail gateway. User-provided authentication headers are ignored for scoring unless the gateway is explicitly trusted.
+- `GOOGLE_SAFE_BROWSING_API_KEY`, `VIRUSTOTAL_API_KEY`, `URLHAUS_AUTH_KEY`: optional reputation provider credentials. URLhaus can return results without an auth key, subject to current provider policy.
+- `ML_SERVICE_URL`, `ML_SERVICE_API_KEY`: optional separately hosted ML inference endpoint. Message subject/body is sent only after an explicit per-scan opt-in.
+- `CRON_SECRET`: strong random bearer secret for scheduled data-retention cleanup.
+- `NEXT_PUBLIC_SITE_URL`: canonical app URL used in Auth confirmation links.
 
-1. **Foundation and interface:** landing page, design system, responsive dashboard shell. *(Current milestone.)*
-2. **Identity and storage:** Supabase Auth, PostgreSQL migrations, ownership policies, and protected routes.
-3. **Scanning workflow:** text and EML input, safe parsing, upload validation, and API validation.
-4. **Explainable analysis:** independent detection signals, URL extraction, findings, and configurable risk scoring.
-5. **Machine learning:** documented dataset workflow, training and evaluation, and a separately hosted prediction interface. No trained model or metrics are claimed yet.
-6. **Threat intelligence and history:** provider adapters with privacy controls, URL scanning, and user-owned analysis history.
-7. **Reports and hardening:** exports, settings, security review, and feature tests.
-8. **Release preparation:** deployment configuration, production checks, and GitHub/Vercel setup.
+## ML pipeline
 
-## Deployment status
+See [`ml-engine/README.md`](ml-engine/README.md). Training requires a legitimately obtained, documented, labeled dataset. The repository contains no sample dataset, trained artifact, or fabricated metrics. Training writes the actual split metrics and model artifact locally; artifacts and raw datasets are git-ignored.
 
-The project is structured for a Next.js deployment, but it has not been pushed to GitHub or deployed to Vercel. Those steps require the target accounts and environment configuration. See `.env.example` for the planned configuration surface.
+## Security and privacy
+
+- Email HTML is parsed as untrusted text; scripts and attachments are never executed or rendered.
+- Full email bodies are processed in memory and not persisted by default.
+- Reputation providers receive only selected public URL indicators, never the entire message. The user must opt in for each scan.
+- ML inference receives message text only after a separate explicit opt-in for that scan.
+- A URL's destination is never fetched by the server; provider lookups submit the URL string to configured providers after consent.
+- Local scan mode rate limiting uses per-process memory and is not distributed. Production uses the database-backed limiter when the service role key and migration are configured.
+- Risk scores are engineering scores, not calibrated probabilities. A SAFE result cannot guarantee safety.
+
+Report security issues privately to the repository maintainer. Do not include real phishing messages, credentials, or personal data in public bug reports.
+
+## Deployment
+
+See [`DEPLOYMENT.md`](DEPLOYMENT.md) for GitHub, Supabase, and Vercel setup. The repository is prepared for the requested `ghaithrb/PhishGuard` repository and `phishguard.vercel.app` hostname, but this workspace has not been published or deployed. Confirm the GitHub remote, account access, Supabase project, and Vercel domain before claiming those steps are complete.

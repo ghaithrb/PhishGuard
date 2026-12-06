@@ -65,6 +65,13 @@ function decodeBody(body: string, transferEncoding: string) {
   return body;
 }
 
+function decodedByteLength(body: string, transferEncoding: string) {
+  const encoding = transferEncoding.toLowerCase().trim();
+  if (encoding === "base64") return Buffer.from(body.replace(/\s/g, ""), "base64").byteLength;
+  if (encoding === "quoted-printable") return Buffer.byteLength(body.replace(/=\n/g, "").replace(/=([a-f\d]{2})/gi, (_match, hex: string) => String.fromCharCode(parseInt(hex, 16))), "binary");
+  return Buffer.byteLength(body, "utf8");
+}
+
 function htmlToText(html: string) {
   const destinations: string[] = [];
   for (const match of html.matchAll(/<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi)) {
@@ -118,7 +125,7 @@ export function parseEml(raw: string): ParsedEmail {
     const filename = part.disposition.match(/filename\*?\s*=\s*(?:UTF-8''|"?)([^";]+)/i)?.[1]?.trim() || null;
     const isAttachment = /attachment/i.test(part.disposition) || Boolean(filename) || (!type.startsWith("text/") && !type.startsWith("multipart/"));
     if (isAttachment) {
-      attachments.push({ filename: filename ? decodeHeader(filename) : null, contentType: type, sizeBytes: Buffer.byteLength(part.body, "utf8") || null });
+      attachments.push({ filename: filename ? decodeHeader(filename).slice(0, 255) : null, contentType: type.slice(0, 100), sizeBytes: decodedByteLength(part.body, part.headers["content-transfer-encoding"] || "") || null });
       continue;
     }
     const decoded = decodeBody(part.body, part.headers["content-transfer-encoding"] || "");

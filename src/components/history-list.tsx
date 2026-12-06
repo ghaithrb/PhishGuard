@@ -15,7 +15,7 @@ export function HistoryList() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
 
   const load = useCallback(async () => {
     const params = new URLSearchParams({ page: String(page), pageSize: "20", q: search, sort: sort === "risk" ? "risk" : "created", direction: sort === "risk" ? "desc" : "desc" });

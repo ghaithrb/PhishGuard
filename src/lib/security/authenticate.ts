@@ -5,6 +5,9 @@ import { requestIdentity, peerKey } from "@/lib/security/http";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 
 export async function authenticateApi(request: NextRequest) {
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method.toUpperCase()) && request.headers.get("origin") !== request.nextUrl.origin) {
+    return { response: NextResponse.json({ ok: false, error: { code: "INVALID_ORIGIN", message: "Request origin is not allowed." } }, { status: 403 }) };
+  }
   if (isSupabaseConfigured()) {
     const identity = await requestIdentity();
     if (!identity) return { response: NextResponse.json({ ok: false, error: { code: "UNAUTHORIZED", message: "Sign in to use this feature." } }, { status: 401 }) };

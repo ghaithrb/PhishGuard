@@ -66,9 +66,9 @@ export function analyzeMessage(input: AnalysisInput, options: AnalysisOptions = 
 
   const categories: CategorySignal[] = [];
   const hasAnyUrl = urls.length > 0;
-  const urlRisk = urls.length ? Math.min(100, Math.max(...urls.map((url) => url.findings.reduce((sum, item) => sum + item.risk, 0)))) : 0;
   const reputationRisk = options.reputation?.some((item) => item.verdict === "malicious") ? 100 : 0;
-  categories.push({ category: "url", available: hasAnyUrl, risk: Math.max(urlRisk, reputationRisk), note: hasAnyUrl ? `${urls.length} link(s) checked without opening them` : "No URLs were present" });
+  const heuristicUrlRisk = urls.length ? Math.min(65, Math.max(...urls.map((url) => url.findings.reduce((sum, item) => sum + item.risk, 0)))) : 0;
+  categories.push({ category: "url", available: hasAnyUrl, risk: Math.max(heuristicUrlRisk, reputationRisk), note: hasAnyUrl ? `${urls.length} link(s) inspected without opening; provider reputation is separate` : "No URLs were present" });
   categories.push({ category: "authentication", available: auth.available, risk: auth.risk, note: auth.available ? "Authentication-Results from a configured trusted gateway" : input.headers?.["authentication-results"] ? "Unverified authentication header ignored for scoring" : "Authentication evidence not present" });
   categories.push({ category: "sender", available: Boolean(senderDomain), risk: findings.filter((item) => item.category === "sender").reduce((risk, item) => Math.max(risk, item.risk), 0), note: senderDomain ? "Sender domain inspected" : "Sender address not provided" });
   const mlRisk = options.ml ? (options.ml.label === "phishing" ? options.ml.confidence : 1 - options.ml.confidence) * 100 : 0;

@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   const file = form.get("file");
   if (!(file instanceof File)) return jsonError("Choose an EML file to analyze.", 400, "FILE_REQUIRED");
   const fileValidationError = validateEmlFileMetadata(file);
-  if (fileValidationError) return jsonError(fileValidationError, fileValidationError.startsWith("Only") ? 415 : file.size > MAX_EML_BYTES ? 413 : 400, fileValidationError.startsWith("Only") ? "INVALID_FILE_TYPE" : "INVALID_UPLOAD");
+  if (fileValidationError) return jsonError(fileValidationError.message, fileValidationError.status, fileValidationError.code);
   const raw = await file.text();
   let parsed;
   try { parsed = parseEml(raw); } catch { return jsonError("The EML file is malformed or too large to parse.", 400, "MALFORMED_EML"); }
@@ -36,6 +36,6 @@ export async function POST(request: NextRequest) {
     const result = await saveEmailAnalysis(identity.user, "eml", parsed.input, analysis);
     saved = result.saved; analysisId = result.id;
   }
-  return NextResponse.json({ ok: true, analysis, saved, analysisId, storedMessageContent: false, extracted: { sender: parsed.input.sender, recipient: parsed.input.recipient, replyTo: parsed.input.replyTo, subject: parsed.input.subject, date: parsed.date, attachmentCount: parsed.attachmentMetadata.length, warnings: parsed.warnings } });
+  return NextResponse.json({ ok: true, analysis, saved, analysisId, storedMessageContent: false, extracted: { sender: parsed.input.sender, recipient: parsed.input.recipient, replyTo: parsed.input.replyTo, subject: parsed.input.subject, date: parsed.date, attachments: parsed.attachmentMetadata, warnings: parsed.warnings } });
 }
 
