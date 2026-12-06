@@ -59,9 +59,9 @@ export function EmailScanner() {
 
   return <div className="scanner-layout">
     <form className="scanner-card" onSubmit={analyze}>
-      <div className="scanner-mode" role="tablist" aria-label="Email input mode">
-        <button type="button" role="tab" aria-selected={mode === "text"} className={mode === "text" ? "selected" : ""} onClick={() => { setMode("text"); setResponse(null); }}>Paste email</button>
-        <button type="button" role="tab" aria-selected={mode === "file"} className={mode === "file" ? "selected" : ""} onClick={() => { setMode("file"); setResponse(null); }}>Upload EML</button>
+      <div className="scanner-mode" role="group" aria-label="Email input mode">
+        <button id="email-text-tab" type="button" aria-controls="email-text-panel" aria-pressed={mode === "text"} className={mode === "text" ? "selected" : ""} onClick={() => { setMode("text"); setResponse(null); }}>Paste email</button>
+        <button id="email-file-tab" type="button" aria-controls="email-file-panel" aria-pressed={mode === "file"} className={mode === "file" ? "selected" : ""} onClick={() => { setMode("file"); setResponse(null); }}>Upload EML</button>
       </div>
       {mode === "text" ? <div className="scanner-fields" id="email-text-panel" role="tabpanel" aria-labelledby="email-text-tab">
         <div className="field-grid"><label>From <input name="sender" type="email" maxLength={320} placeholder="sender@example.com" autoComplete="off" /></label><label>Reply-To <input name="replyTo" maxLength={320} placeholder="Optional" autoComplete="off" /></label></div>

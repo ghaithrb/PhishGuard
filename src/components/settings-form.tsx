@@ -1,21 +1,25 @@
 "use client";
 
-import { useEffect, useState, useActionState } from "react";
+import { useEffect, useSyncExternalStore, useActionState } from "react";
 import { deleteAccountAction, updatePasswordAction, updateProfileAction, type AuthActionState } from "@/app/auth/actions";
 
 const initial: AuthActionState = {};
+const densityEvent = "phishguard-density-change";
+function subscribeDensity(callback: () => void) {
+  window.addEventListener(densityEvent, callback);
+  return () => window.removeEventListener(densityEvent, callback);
+}
+function getDensity() {
+  return localStorage.getItem("phishguard-density") === "compact" ? "compact" : "comfortable";
+}
 
 export function SettingsForm({ email, displayName, retentionDays }: { email: string; displayName: string; retentionDays: number }) {
   const [profile, profileAction, profilePending] = useActionState(updateProfileAction, initial);
   const [password, passwordAction, passwordPending] = useActionState(updatePasswordAction, initial);
-  const [appearance, setAppearance] = useState("comfortable");
-  useEffect(() => {
-    const stored = localStorage.getItem("phishguard-density");
-    if (stored === "compact" || stored === "comfortable") setAppearance(stored);
-    document.documentElement.dataset.density = stored || "comfortable";
-  }, []);
+  const appearance = useSyncExternalStore(subscribeDensity, getDensity, () => "comfortable");
+  useEffect(() => { document.documentElement.dataset.density = appearance; }, [appearance]);
   function changeAppearance(value: string) {
-    setAppearance(value); localStorage.setItem("phishguard-density", value); document.documentElement.dataset.density = value;
+    localStorage.setItem("phishguard-density", value); window.dispatchEvent(new Event(densityEvent));
   }
   return <div className="settings-layout">
     <section className="settings-card"><div><h2>Profile and data retention</h2><p>Saved analysis findings and indicators are attached to your account. Raw email body content is not persisted.</p></div><form action={profileAction} className="settings-form"><label>Account email<input type="email" value={email} disabled /></label><label>Display name<input name="displayName" defaultValue={displayName} maxLength={80} /></label><label>Analysis retention<select name="retentionDays" defaultValue={String(retentionDays)}><option value="0">Keep until I delete (default)</option><option value="30">Delete after 30 days</option><option value="90">Delete after 90 days</option><option value="365">Delete after 1 year</option></select><small>Expired scans are removed by the daily retention job after deployment is configured.</small></label>{profile.error && <p className="form-message form-error" role="alert">{profile.error}</p>}{profile.message && <p className="form-message form-success" role="status">{profile.message}</p>}<button className="button button-primary" disabled={profilePending}>{profilePending ? "Saving…" : "Save profile settings"}</button></form></section>

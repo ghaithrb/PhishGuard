@@ -1,6 +1,7 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const localWindows = new Map<string, { count: number; reset: number }>();
+const MAX_LOCAL_BUCKETS = 10_000;
 
 export async function consumeRateLimit(key: string, limit = 20, windowSeconds = 60) {
   const admin = createSupabaseAdminClient();
@@ -20,6 +21,10 @@ export async function consumeRateLimit(key: string, limit = 20, windowSeconds = 
   const now = Date.now();
   const current = localWindows.get(key);
   if (!current || now >= current.reset) {
+    if (localWindows.size >= MAX_LOCAL_BUCKETS) {
+      for (const [bucketKey, bucket] of localWindows) if (bucket.reset <= now) localWindows.delete(bucketKey);
+      if (localWindows.size >= MAX_LOCAL_BUCKETS) return { allowed: false, retryAfter: windowSeconds };
+    }
     localWindows.set(key, { count: 1, reset: now + windowSeconds * 1000 });
     return { allowed: true, retryAfter: windowSeconds };
   }
