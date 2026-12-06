@@ -1,0 +1,30 @@
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+
+const localWindows = new Map<string, { count: number; reset: number }>();
+
+export async function consumeRateLimit(key: string, limit = 20, windowSeconds = 60) {
+  const admin = createSupabaseAdminClient();
+  if (admin) {
+    const { data, error } = await admin.rpc("consume_rate_limit", {
+      p_key: key,
+      p_limit: limit,
+      p_window_seconds: windowSeconds,
+    });
+    if (!error && data && typeof data === "object") {
+      const result = data as { allowed?: boolean; retry_after?: number };
+      return { allowed: Boolean(result.allowed), retryAfter: Math.max(1, Number(result.retry_after) || 1) };
+    }
+  }
+  // Development fallback only. Vercel instances do not share memory; production
+  // deployments should configure the Supabase RPC/service role above.
+  const now = Date.now();
+  const current = localWindows.get(key);
+  if (!current || now >= current.reset) {
+    localWindows.set(key, { count: 1, reset: now + windowSeconds * 1000 });
+    return { allowed: true, retryAfter: windowSeconds };
+  }
+  if (current.count >= limit) return { allowed: false, retryAfter: Math.ceil((current.reset - now) / 1000) };
+  current.count += 1;
+  return { allowed: true, retryAfter: Math.ceil((current.reset - now) / 1000) };
+}
+
