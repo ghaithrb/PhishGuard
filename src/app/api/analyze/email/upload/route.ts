@@ -5,6 +5,7 @@ import { MAX_EML_BYTES, parseEml } from "@/lib/email-parser/eml";
 import { analyzeWithOptions } from "@/lib/analysis/service";
 import { saveEmailAnalysis } from "@/lib/analysis/persist";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { validateEmlFileMetadata } from "@/lib/email-parser/validation";
 
 export const runtime = "nodejs";
 export const maxDuration = 15;
@@ -19,9 +20,8 @@ export async function POST(request: NextRequest) {
   try { form = await request.formData(); } catch { return jsonError("Upload could not be read as multipart form data.", 400, "INVALID_UPLOAD"); }
   const file = form.get("file");
   if (!(file instanceof File)) return jsonError("Choose an EML file to analyze.", 400, "FILE_REQUIRED");
-  if (!file.name.toLowerCase().endsWith(".eml")) return jsonError("Only .eml files are accepted.", 415, "INVALID_FILE_TYPE");
-  if (file.size <= 0 || file.size > MAX_EML_BYTES) return jsonError("EML file must be between 1 byte and 2 MB.", 413, "FILE_TOO_LARGE");
-  if (file.type && !["message/rfc822", "application/octet-stream", "text/plain", "application/eml"].includes(file.type.toLowerCase())) return jsonError("The selected file does not have an accepted EML content type.", 415, "INVALID_MIME_TYPE");
+  const fileValidationError = validateEmlFileMetadata(file);
+  if (fileValidationError) return jsonError(fileValidationError, fileValidationError.startsWith("Only") ? 415 : file.size > MAX_EML_BYTES ? 413 : 400, fileValidationError.startsWith("Only") ? "INVALID_FILE_TYPE" : "INVALID_UPLOAD");
   const raw = await file.text();
   let parsed;
   try { parsed = parseEml(raw); } catch { return jsonError("The EML file is malformed or too large to parse.", 400, "MALFORMED_EML"); }

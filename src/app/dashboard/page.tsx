@@ -16,7 +16,6 @@ export default async function DashboardPage() {
   let databaseError = false;
   if (configured && user) {
     const supabase = await createSupabaseServerClient();
-    const since = new Date(Date.now() - 30 * 86400000).toISOString();
     const queries = await Promise.all([
       supabase.from("email_analyses").select("id", { count: "exact", head: true }),
       supabase.from("email_analyses").select("id", { count: "exact", head: true }).eq("verdict", "PHISHING"),
@@ -24,21 +23,12 @@ export default async function DashboardPage() {
       supabase.from("email_analyses").select("id", { count: "exact", head: true }).eq("verdict", "SAFE"),
       supabase.from("urls").select("id", { count: "exact", head: true }),
       supabase.from("email_analyses").select("id,source,subject,sender,verdict,risk_score,created_at").order("created_at", { ascending: false }).limit(8),
-      supabase.from("email_analyses").select("verdict,created_at").gte("created_at", since).order("created_at", { ascending: true }).limit(500),
+      supabase.rpc("get_analysis_activity", { p_days: 30 }),
     ]);
     databaseError = queries.some((query) => query.error);
     stats = { total: queries[0].count || 0, phishing: queries[1].count || 0, suspicious: queries[2].count || 0, safe: queries[3].count || 0, urls: queries[4].count || 0 };
     recent = queries[5].data || [];
-    const days = new Map<string, { date: string; safe: number; suspicious: number; phishing: number }>();
-    for (let offset = 29; offset >= 0; offset--) {
-      const date = new Date(Date.now() - offset * 86400000).toISOString().slice(0, 10);
-      days.set(date, { date, safe: 0, suspicious: 0, phishing: 0 });
-    }
-    for (const row of queries[6].data || []) {
-      const day = days.get(row.created_at.slice(0, 10));
-      if (day) day[row.verdict.toLowerCase() as "safe" | "suspicious" | "phishing"] += 1;
-    }
-    activity = [...days.values()];
+    activity = (queries[6].data || []).map((row: { day: string; safe: number; suspicious: number; phishing: number }) => ({ date: row.day, safe: row.safe, suspicious: row.suspicious, phishing: row.phishing }));
   }
 
   const cards = [

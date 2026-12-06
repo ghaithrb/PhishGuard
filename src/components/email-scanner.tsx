@@ -18,7 +18,7 @@ export function EmailScanner() {
   const [allowMl, setAllowMl] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  function useFile(selected: File | undefined) {
+  function selectFile(selected: File | undefined) {
     setError(""); setResponse(null);
     if (!selected) { setFile(null); return; }
     if (!selected.name.toLowerCase().endsWith(".eml")) { setFile(null); setError("Choose an .eml file."); return; }
@@ -63,14 +63,14 @@ export function EmailScanner() {
         <button type="button" role="tab" aria-selected={mode === "text"} className={mode === "text" ? "selected" : ""} onClick={() => { setMode("text"); setResponse(null); }}>Paste email</button>
         <button type="button" role="tab" aria-selected={mode === "file"} className={mode === "file" ? "selected" : ""} onClick={() => { setMode("file"); setResponse(null); }}>Upload EML</button>
       </div>
-      {mode === "text" ? <div className="scanner-fields">
+      {mode === "text" ? <div className="scanner-fields" id="email-text-panel" role="tabpanel" aria-labelledby="email-text-tab">
         <div className="field-grid"><label>From <input name="sender" type="email" maxLength={320} placeholder="sender@example.com" autoComplete="off" /></label><label>Reply-To <input name="replyTo" maxLength={320} placeholder="Optional" autoComplete="off" /></label></div>
         <label>To <input name="recipient" maxLength={320} placeholder="Optional recipient" autoComplete="off" /></label>
         <label>Subject <input name="subject" maxLength={998} placeholder="Message subject" autoComplete="off" /></label>
         <label>Message body <textarea name="body" required minLength={1} maxLength={200000} rows={10} placeholder="Paste the plain text of the email here. Do not include attachments." /></label>
         <details className="optional-headers"><summary>Include raw email headers (optional)</summary><label>Raw headers <textarea name="rawHeaders" maxLength={20000} rows={5} placeholder="Authentication-Results: mx.example.org; spf=pass ..." /></label><small>Provided headers can be forged. They are treated as unverified unless your trusted gateway is configured by the deployment administrator.</small></details>
-      </div> : <div className={`upload-dropzone${dragging ? " dragging" : ""}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); useFile(event.dataTransfer.files[0]); }}>
-        <input ref={fileRef} className="visually-hidden" type="file" accept=".eml,message/rfc822,application/octet-stream,text/plain" aria-label="Choose an EML file" onChange={(event) => useFile(event.currentTarget.files?.[0])} />
+      </div> : <div className={`upload-dropzone${dragging ? " dragging" : ""}`} id="email-file-panel" role="tabpanel" aria-labelledby="email-file-tab" onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); selectFile(event.dataTransfer.files[0]); }}>
+        <input ref={fileRef} className="visually-hidden" type="file" accept=".eml,message/rfc822,application/octet-stream,text/plain" aria-label="Choose an EML file" onChange={(event) => selectFile(event.currentTarget.files?.[0])} />
         <span className="upload-symbol">EML</span><b>{file?.name || "Drop an email file here"}</b><p>{file ? `${(file.size / 1024).toFixed(1)} KB · content is parsed in memory and not saved` : "Upload a .eml file up to 2 MB. Attachments are listed as metadata and never opened."}</p>
         <button className="button button-secondary" type="button" onClick={() => fileRef.current?.click()}>Choose EML file</button>
         {busy && progress > 0 && <progress max={100} value={progress} aria-label="Upload progress">{progress}%</progress>}

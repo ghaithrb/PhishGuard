@@ -21,7 +21,7 @@ export async function saveEmailAnalysis(user: User, source: "text" | "eml", inpu
   const indicators = result.urls.flatMap((url) => url.normalized ? [{
     analysis_id: data.id, user_id: user.id, indicator_type: "url", value: url.normalized, metadata: { hostname: url.hostname },
   }] : []);
-  if (input.sender) indicators.push({ analysis_id: data.id, user_id: user.id, indicator_type: "email", value: input.sender.slice(0, 320), metadata: {} });
+  if (input.sender) indicators.push({ analysis_id: data.id, user_id: user.id, indicator_type: "email", value: input.sender.slice(0, 320), metadata: { hostname: null } });
   if (indicators.length) await admin.from("email_indicators").insert(indicators);
   if (result.ml.available && result.ml.label && result.ml.confidence !== null && result.ml.modelVersion) {
     await admin.from("ml_predictions").insert({ analysis_id: data.id, user_id: user.id, label: result.ml.label, confidence: result.ml.confidence, model_version: result.ml.modelVersion });

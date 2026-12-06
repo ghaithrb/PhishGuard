@@ -6,7 +6,7 @@ import { consumeRateLimit } from "@/lib/security/rate-limit";
 
 export async function authenticateApi(request: NextRequest) {
   if (isSupabaseConfigured()) {
-    const identity = await requestIdentity(request);
+    const identity = await requestIdentity();
     if (!identity) return { response: NextResponse.json({ ok: false, error: { code: "UNAUTHORIZED", message: "Sign in to use this feature." } }, { status: 401 }) };
     if ("rateLimited" in identity) return { response: NextResponse.json({ ok: false, error: { code: "RATE_LIMITED", message: "Too many requests. Try again shortly." } }, { status: 429, headers: { "retry-after": String(identity.retryAfter) } }) };
     return { identity };

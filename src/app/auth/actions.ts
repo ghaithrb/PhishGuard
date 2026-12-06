@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createSupabaseServerClient, getCurrentUser } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
+import { safeInternalPath } from "@/lib/security/redirect";
 
 export interface AuthActionState { error?: string; message?: string }
 const credentials = z.object({ email: z.string().trim().email().max(320), password: z.string().min(8).max(128) });
@@ -21,9 +22,7 @@ export async function loginAction(_state: AuthActionState, formData: FormData): 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword(input.data);
   if (error) return { error: "Unable to sign in with those details. Check your email and password, then try again." };
-  const requested = String(formData.get("next") || "/dashboard");
-  const safeNext = requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\") ? requested : "/dashboard";
-  redirect(safeNext);
+  redirect(safeInternalPath(String(formData.get("next") || "/dashboard")));
 }
 
 export async function registerAction(_state: AuthActionState, formData: FormData): Promise<AuthActionState> {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-interface AnalysisRow { id: string; source: string; subject: string; sender: string; verdict: string; risk_score: number; created_at: string; summary: string }
+interface AnalysisRow { id: string; source: string; subject: string; sender: string; verdict: string; risk_score: number; coverage_percent: number; created_at: string; summary: string }
 
 export function HistoryList() {
   const [rows, setRows] = useState<AnalysisRow[]>([]);
@@ -12,13 +12,16 @@ export function HistoryList() {
   const [search, setSearch] = useState("");
   const [verdict, setVerdict] = useState("");
   const [sort, setSort] = useState("created");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    setBusy(true);
     const params = new URLSearchParams({ page: String(page), pageSize: "20", q: search, sort: sort === "risk" ? "risk" : "created", direction: sort === "risk" ? "desc" : "desc" });
     if (verdict) params.set("verdict", verdict);
+    if (from) params.set("from", from);
+    if (to) params.set("to", `${to}T23:59:59.999Z`);
     try {
       const response = await fetch(`/api/analyses?${params}`, { cache: "no-store" });
       const result = await response.json();
@@ -26,9 +29,12 @@ export function HistoryList() {
       setRows(result.data); setTotal(result.total); setMessage("");
     } catch (error) { setRows([]); setTotal(0); setMessage(error instanceof Error ? error.message : "History is unavailable."); }
     finally { setBusy(false); }
-  }, [page, search, sort, verdict]);
+  }, [page, search, sort, verdict, from, to]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   async function remove(id: string) {
     if (!window.confirm("Delete this analysis and its associated findings?")) return;
@@ -38,7 +44,7 @@ export function HistoryList() {
   }
 
   return <div className="history-panel">
-    <div className="history-filters"><label>Search subject <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} maxLength={80} placeholder="Search your scans" /></label><label>Verdict <select value={verdict} onChange={(event) => { setVerdict(event.target.value); setPage(1); }}><option value="">All verdicts</option><option>SAFE</option><option>SUSPICIOUS</option><option>PHISHING</option></select></label><label>Sort by <select value={sort} onChange={(event) => setSort(event.target.value)}><option value="created">Most recent</option><option value="risk">Highest risk</option></select></label></div>
+    <div className="history-filters"><label>Search subject or sender <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} maxLength={80} placeholder="Search your scans" /></label><label>Verdict <select value={verdict} onChange={(event) => { setVerdict(event.target.value); setPage(1); }}><option value="">All verdicts</option><option>SAFE</option><option>SUSPICIOUS</option><option>PHISHING</option></select></label><label>From date <input type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} /></label><label>To date <input type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} /></label><label>Sort by <select value={sort} onChange={(event) => setSort(event.target.value)}><option value="created">Most recent</option><option value="risk">Highest risk</option></select></label></div>
     {message && <p className="form-message" role="status">{message}</p>}
     {busy && <p className="quiet-empty" role="status">Loading your history…</p>}
     {!busy && !rows.length && <div className="history-empty"><b>No saved analyses found.</b><p>Scans are saved when you are signed in to a configured Supabase workspace.</p><Link href="/dashboard/scan">Analyze an email</Link></div>}

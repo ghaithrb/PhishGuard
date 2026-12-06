@@ -236,3 +236,19 @@ $$;
 revoke all on function public.delete_expired_analyses() from public, anon, authenticated;
 grant execute on function public.delete_expired_analyses() to service_role;
 
+create or replace function public.get_analysis_activity(p_days integer default 30)
+returns table (day date, safe integer, suspicious integer, phishing integer)
+language sql stable security invoker set search_path = '' as $$
+  select (a.created_at at time zone 'UTC')::date as day,
+    count(*) filter (where a.verdict = 'SAFE')::integer as safe,
+    count(*) filter (where a.verdict = 'SUSPICIOUS')::integer as suspicious,
+    count(*) filter (where a.verdict = 'PHISHING')::integer as phishing
+  from public.email_analyses a
+  where a.user_id = (select auth.uid())
+    and a.created_at >= now() - make_interval(days => greatest(1, least(p_days, 90)))
+  group by (a.created_at at time zone 'UTC')::date
+  order by day;
+$$;
+revoke all on function public.get_analysis_activity(integer) from public, anon;
+grant execute on function public.get_analysis_activity(integer) to authenticated;
+

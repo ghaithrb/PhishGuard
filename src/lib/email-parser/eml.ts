@@ -125,7 +125,7 @@ export function parseEml(raw: string): ParsedEmail {
     if (type === "text/plain") textParts.push(decoded);
     else if (type === "text/html") htmlParts.push(htmlToText(decoded));
   }
-  const body = (textParts.join("\n") || htmlParts.join("\n")).slice(0, 200_000);
+  const body = [...textParts, ...htmlParts].filter(Boolean).join("\n").slice(0, 200_000);
   const headers = top.headers;
   const input: AnalysisInput = {
     sender: decodeHeader(headers.from || "").slice(0, 320),

@@ -39,7 +39,6 @@ export function analyzeMessage(input: AnalysisInput, options: AnalysisOptions = 
   const findings: Finding[] = [];
   const urls = extractUrls(`${input.subject || ""}\n${input.body}` ).map(inspectUrl);
   const content = `${input.subject || ""}\n${input.body}`.slice(0, 200_000);
-  const lower = content.toLowerCase();
   const add = (finding: Finding) => findings.push(finding);
 
   const contentRules = [
