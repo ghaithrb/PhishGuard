@@ -25,7 +25,7 @@ Open [http://localhost:3000](http://localhost:3000). The public landing page is 
 npm run dev        # Start the local development server
 npm run lint       # Run ESLint
 npm run typecheck  # Run the TypeScript checker
-npm run build      # Create a production build
+npm run build      # Create a production build with Webpack
 npm run start      # Serve the production build
 ```
 
@@ -35,6 +35,7 @@ npm run start      # Serve the production build
 - Tailwind CSS v4, shadcn/ui configuration, and a reusable PhishGuard design system
 - Lucide React icons
 - Supabase, Zod, React Hook Form, and Recharts dependencies for upcoming application phases
+- A restrictive baseline Content Security Policy and common browser security headers in `next.config.ts`
 
 ## Environment variables
 

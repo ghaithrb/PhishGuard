@@ -57,7 +57,11 @@ function Brand({ compact = false }: { compact?: boolean }) {
 
 function InspectionPreview() {
   return (
-    <div className="preview-wrap" aria-label="Illustrative PhishGuard analysis preview">
+    <div
+      className="preview-wrap"
+      role="img"
+      aria-label="Illustrative analysis preview with sample review signals. No email has been analyzed."
+    >
       <div className="preview-orbit orbit-one" />
       <div className="preview-orbit orbit-two" />
       <div className="preview-glow" />

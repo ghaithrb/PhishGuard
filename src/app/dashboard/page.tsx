@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowRight, ArrowUpRight, Clock3, FileSearch, FingerprintPattern,
+  ArrowRight, Clock3, FileSearch, FingerprintPattern,
   Globe, LockKeyhole, MailPlus, ShieldCheck,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -45,7 +45,7 @@ export default function DashboardPage() {
       </section>
 
       <section className="dashboard-bottom-grid">
-        <article className="panel recent-panel"><div className="panel-heading"><div><h2>Recent analyses</h2><p>Your latest email and URL inspections</p></div><span className="muted-action">View history <ArrowUpRight size={14} /></span></div><div className="recent-empty"><div className="recent-empty-icon"><FileSearch size={19} /></div><div><b>No analyses yet</b><p>When analysis is available, your recent activity will appear here.</p></div></div></article>
+        <article className="panel recent-panel"><div className="panel-heading"><div><h2>Recent analyses</h2><p>Your latest email and URL inspections</p></div><span className="panel-status">Available in a later phase</span></div><div className="recent-empty"><div className="recent-empty-icon"><FileSearch size={19} /></div><div><b>No analyses yet</b><p>When analysis is available, your recent activity will appear here.</p></div></div></article>
         <article className="panel setup-panel"><div className="panel-heading"><div><h2>Workspace setup</h2><p>What comes next</p></div><span className="setup-count">01 / 03</span></div><div className="setup-progress"><span /></div><div className="setup-list">{setupItems.map(({ icon: Icon, label, phase }, i) => <div className={`setup-item${i === 0 ? " setup-active" : ""}`} key={label}><span className="setup-item-icon"><Icon size={15} /></span><b>{label}</b><span className="setup-phase">{phase}</span></div>)}</div><Link href="/#how-it-works" className="setup-link">Explore how PhishGuard works <ArrowRight size={14} /></Link></article>
       </section>
 
