@@ -1,4 +1,4 @@
-import type { AnalysisInput } from "@/lib/analysis/types";
+import type { AnalysisInput } from "../analysis/types.ts";
 
 export const MAX_EML_BYTES = 2 * 1024 * 1024;
 const MAX_PARTS = 100;
@@ -46,6 +46,13 @@ function parseHeaders(source: string): { headers: Record<string, string>; body: 
   return { headers, body };
 }
 
+export function parseRawHeaders(raw: string) {
+  const { headers } = parseHeaders(raw.slice(0, 20_000));
+  return Object.fromEntries(Object.entries(headers)
+    .filter(([name]) => ["authentication-results", "received-spf", "dkim-signature", "received"].includes(name))
+    .map(([name, value]) => [name, value.slice(0, 4000)]));
+}
+
 function decodeBody(body: string, transferEncoding: string) {
   const encoding = transferEncoding.toLowerCase().trim();
   if (encoding === "base64") {
@@ -59,15 +66,27 @@ function decodeBody(body: string, transferEncoding: string) {
 }
 
 function htmlToText(html: string) {
-  return decodeHeader(html
+  const destinations: string[] = [];
+  for (const match of html.matchAll(/<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi)) {
+    const target = (match[1] || match[2] || match[3] || "").replace(/&amp;/gi, "&").trim();
+    if (/^https?:\/\//i.test(target) || /^www\./i.test(target)) destinations.push(`HTML link destination: ${target}`);
+    else if (/^(?:javascript|data|vbscript):/i.test(target)) destinations.push("[HTML link uses a script URL]");
+    if (destinations.length >= 50) break;
+  }
+  if (/<form\b/i.test(html)) destinations.push("[HTML contains an embedded form]");
+  return `${decodeHeader(html
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<(script|style|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
     .replace(/<(br|\/p|\/div|\/li|\/tr|\/h[1-6])\b[^>]*>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#0*39;/gi, "'")
-    .replace(/&#(\d+);/g, (_match, num: string) => String.fromCodePoint(Number(num)))
-    .replace(/&#x([\da-f]+);/gi, (_match, num: string) => String.fromCodePoint(parseInt(num, 16)))
-    .replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n/g, "\n\n"));
+    .replace(/&#(\d+);/g, (_match, num: string) => safeCodePoint(Number(num)))
+    .replace(/&#x([\da-f]+);/gi, (_match, num: string) => safeCodePoint(parseInt(num, 16)))
+    .replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n/g, "\n\n"))}\n${destinations.join("\n")}`;
+}
+
+function safeCodePoint(value: number) {
+  return value >= 0 && value <= 0x10ffff ? String.fromCodePoint(value) : " ";
 }
 
 interface MimePart { contentType: string; disposition: string; headers: Record<string, string>; body: string }

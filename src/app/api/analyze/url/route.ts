@@ -7,6 +7,7 @@ import type { AnalysisResult } from "@/lib/analysis/types";
 import { checkUrlReputation } from "@/lib/threat-intelligence/providers";
 import { saveUrlAnalysis } from "@/lib/analysis/persist-url";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { readJsonBody } from "@/lib/security/body";
 
 export const runtime = "nodejs";
 export const maxDuration = 15;
@@ -14,9 +15,9 @@ export const maxDuration = 15;
 export async function POST(request: NextRequest) {
   const auth = await authenticateApi(request);
   if (auth.response) return auth.response;
-  let payload: unknown;
-  try { payload = await request.json(); } catch { return jsonError("Request body must be valid JSON.", 400, "INVALID_JSON"); }
-  const parsed = urlSchema.safeParse(payload);
+  const body = await readJsonBody(request, 5_000);
+  if (!body.ok) return jsonError(body.message, body.status, body.code);
+  const parsed = urlSchema.safeParse(body.value);
   if (!parsed.success) return jsonError(parsed.error.issues[0]?.message || "Invalid URL input.", 400, "INVALID_INPUT");
   const inspection = inspectUrl(parsed.data.url);
   if (!inspection.normalized || !inspection.hostname) return jsonError("Enter a valid absolute HTTP or HTTPS URL.", 400, "INVALID_URL");

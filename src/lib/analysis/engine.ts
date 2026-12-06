@@ -1,19 +1,26 @@
-import type { AnalysisInput, AnalysisResult, CategorySignal, Finding } from "@/lib/analysis/types";
-import { extractUrls, inspectUrl } from "@/lib/analysis/url";
-import type { ProviderResult } from "@/lib/threat-intelligence/providers";
+import type { AnalysisInput, AnalysisResult, CategorySignal, Finding } from "./types.ts";
+import { extractUrls, inspectUrl } from "./url.ts";
+import type { ProviderResult } from "../threat-intelligence/providers.ts";
 
 const WEIGHTS = { url: 30, authentication: 20, sender: 15, ml: 25, content: 10 } as const;
 
 export interface AnalysisOptions { reputation?: ProviderResult[]; ml?: { label: "phishing" | "legitimate"; confidence: number; modelVersion: string } | null }
 
 function emailDomain(address: string) {
-  const match = address.trim().match(/@([^\s<>]+)$/);
+  const normalized = address.trim().match(/<([^<>]+)>/)?.[1] || address.trim();
+  const match = normalized.match(/@([^\s<>]+)$/);
   return match?.[1]?.toLowerCase().replace(/[>.]+$/g, "") ?? null;
 }
 
 function authenticationSignal(headers: Record<string, string>) {
   const auth = Object.entries(headers).find(([name]) => name.toLowerCase() === "authentication-results")?.[1] || "";
   if (!auth) return { available: false, risk: 0, findings: [] as Finding[] };
+  const authserv = auth.match(/^\s*([^;\s]+)/)?.[1]?.toLowerCase() || "";
+  const trusted = (process.env.TRUSTED_AUTH_SERVERS || "").split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
+  if (!authserv || !trusted.includes(authserv)) return {
+    available: false, risk: 0,
+    findings: [{ id: "auth-unverified-header", category: "authentication", severity: "info", title: "Authentication header is unverified", description: "This Authentication-Results value was supplied with the message and could be forged. It is shown as context, not used to confirm authentication.", evidence: `authserv-id: ${authserv || "missing"}`, recommendation: "Only trust authentication results added by your receiving mail gateway.", risk: 0 }],
+  };
   const findings: Finding[] = [];
   for (const mechanism of ["spf", "dkim", "dmarc"] as const) {
     const match = auth.match(new RegExp(`\\b${mechanism}\\s*=\\s*([a-z]+)`, "i"));
@@ -40,6 +47,8 @@ export function analyzeMessage(input: AnalysisInput, options: AnalysisOptions = 
     { id: "credential-request", regex: /\b(enter|confirm|verify|validate|reset)\b.{0,50}\b(password|credentials|account|login|sign[ -]?in)\b/i, title: "Account or credential request", description: "The message asks the reader to verify account access or credentials.", risk: 42 },
     { id: "payment-request", regex: /\b(gift card|wire transfer|bank details|payment details|crypto(?:currency)?|invoice overdue)\b/i, title: "Financial action requested", description: "The message refers to a payment or financial transfer.", risk: 32 },
     { id: "secret-request", regex: /\b(send|share|reply with|provide)\b.{0,45}\b(password|one[- ]time code|verification code|recovery code|secret key)\b/i, title: "Sensitive information requested", description: "The message asks to send a password or authentication secret.", risk: 55 },
+    { id: "html-form", regex: /\[html contains an embedded form\]/i, title: "HTML message contains a form", description: "The message includes an HTML form that could collect information. The message HTML was not rendered or executed.", risk: 40 },
+    { id: "html-script-link", regex: /\[html link uses a script url\]/i, title: "HTML link uses a script URL", description: "A message link uses a script scheme instead of a web URL.", risk: 65 },
   ];
   for (const rule of contentRules) if (rule.regex.test(content)) add({ id: rule.id, category: "content", severity: rule.risk > 40 ? "high" : "medium", title: rule.title, description: rule.description, evidence: rule.regex.exec(content)?.[0]?.slice(0, 120) || "Matched message text", recommendation: "Contact the organization through a known channel before sharing information or taking action.", risk: rule.risk });
 
@@ -61,7 +70,7 @@ export function analyzeMessage(input: AnalysisInput, options: AnalysisOptions = 
   const urlRisk = urls.length ? Math.min(100, Math.max(...urls.map((url) => url.findings.reduce((sum, item) => sum + item.risk, 0)))) : 0;
   const reputationRisk = options.reputation?.some((item) => item.verdict === "malicious") ? 100 : 0;
   categories.push({ category: "url", available: hasAnyUrl, risk: Math.max(urlRisk, reputationRisk), note: hasAnyUrl ? `${urls.length} link(s) checked without opening them` : "No URLs were present" });
-  categories.push({ category: "authentication", available: auth.available, risk: auth.risk, note: auth.available ? "Authentication-Results header inspected" : "Authentication evidence not present" });
+  categories.push({ category: "authentication", available: auth.available, risk: auth.risk, note: auth.available ? "Authentication-Results from a configured trusted gateway" : input.headers?.["authentication-results"] ? "Unverified authentication header ignored for scoring" : "Authentication evidence not present" });
   categories.push({ category: "sender", available: Boolean(senderDomain), risk: findings.filter((item) => item.category === "sender").reduce((risk, item) => Math.max(risk, item.risk), 0), note: senderDomain ? "Sender domain inspected" : "Sender address not provided" });
   const mlRisk = options.ml ? (options.ml.label === "phishing" ? options.ml.confidence : 1 - options.ml.confidence) * 100 : 0;
   categories.push({ category: "ml", available: Boolean(options.ml), risk: mlRisk, note: options.ml ? `Prediction from model ${options.ml.modelVersion}` : "No trained prediction model is configured" });

@@ -5,7 +5,7 @@ const shortText = (limit: number) => z.string().trim().max(limit).optional().def
 export const emailTextSchema = z.object({
   sender: shortText(320), recipient: shortText(320), replyTo: shortText(320),
   subject: shortText(998), body: z.string().trim().min(1, "Enter message text to analyze.").max(200_000),
-  headers: z.record(z.string(), z.string().max(4000)).optional().default({}),
+  rawHeaders: z.string().max(20_000).optional().default(""),
   shareUrlsWithProviders: z.boolean().optional().default(false),
   allowMlProcessing: z.boolean().optional().default(false),
 }).strict();

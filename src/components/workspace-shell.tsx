@@ -8,6 +8,7 @@ import {
   LayoutDashboard, MailSearch, Menu, Settings2, Shield, ShieldExclamationPoint, Sparkles, X,
 } from "lucide-react";
 import { logoutAction } from "@/app/auth/actions";
+import type { LucideIcon } from "lucide-react";
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard, href: "/dashboard" },
@@ -62,7 +63,7 @@ export function WorkspaceShell({ children, userEmail, configured }: { children: 
     return () => mobileViewport.removeEventListener("change", closeDrawerOnDesktop);
   }, []);
 
-  function navLinks(items: typeof navigation) {
+  function navLinks(items: Array<{ label: string; icon: LucideIcon; href: string }>) {
     return items.map(({ label, icon: Icon, href }) => {
       const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
       return <Link className={`sidebar-nav-item${active ? " active" : ""}`} href={href} key={href} aria-current={active ? "page" : undefined} onClick={() => setMobileOpen(false)} title={collapsed ? label : undefined}><Icon size={17} /><span className="nav-label">{label}</span></Link>;

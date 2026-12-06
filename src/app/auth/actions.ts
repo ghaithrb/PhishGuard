@@ -22,7 +22,7 @@ export async function loginAction(_state: AuthActionState, formData: FormData): 
   const { error } = await supabase.auth.signInWithPassword(input.data);
   if (error) return { error: "Unable to sign in with those details. Check your email and password, then try again." };
   const requested = String(formData.get("next") || "/dashboard");
-  const safeNext = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/dashboard";
+  const safeNext = requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\") ? requested : "/dashboard";
   redirect(safeNext);
 }
 
@@ -66,7 +66,7 @@ export async function updateProfileAction(_state: AuthActionState, formData: For
   const retention = Number(formData.get("retentionDays"));
   if (![0, 30, 90, 365].includes(retention)) return { error: "Choose a valid retention option." };
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("profiles").upsert({ id: user.id, display_name: name || null, retention_days: retention, updated_at: new Date().toISOString() });
+  const { error } = await supabase.from("profiles").update({ display_name: name || null, retention_days: retention, updated_at: new Date().toISOString() }).eq("id", user.id);
   return error ? { error: "Profile settings could not be saved. Confirm the database migration has been applied." } : { message: "Profile settings saved." };
 }
 

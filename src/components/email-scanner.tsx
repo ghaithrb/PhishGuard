@@ -47,8 +47,8 @@ export function EmailScanner() {
         result = await sendFile();
       } else {
         const form = new FormData(event.currentTarget);
-        const payload = Object.fromEntries(["sender", "recipient", "replyTo", "subject", "body"].map((name) => [name, String(form.get(name) || "")]));
-        const response = await fetch("/api/analyze/email/text", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, headers: {}, shareUrlsWithProviders: shareUrls, allowMlProcessing: allowMl }) });
+        const payload = Object.fromEntries(["sender", "recipient", "replyTo", "subject", "body", "rawHeaders"].map((name) => [name, String(form.get(name) || "")]));
+        const response = await fetch("/api/analyze/email/text", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, shareUrlsWithProviders: shareUrls, allowMlProcessing: allowMl }) });
         result = await response.json() as ScanResponse;
       }
       if (!result.ok || !result.analysis) throw new Error(result.error?.message || "The analysis could not be completed.");
@@ -68,6 +68,7 @@ export function EmailScanner() {
         <label>To <input name="recipient" maxLength={320} placeholder="Optional recipient" autoComplete="off" /></label>
         <label>Subject <input name="subject" maxLength={998} placeholder="Message subject" autoComplete="off" /></label>
         <label>Message body <textarea name="body" required minLength={1} maxLength={200000} rows={10} placeholder="Paste the plain text of the email here. Do not include attachments." /></label>
+        <details className="optional-headers"><summary>Include raw email headers (optional)</summary><label>Raw headers <textarea name="rawHeaders" maxLength={20000} rows={5} placeholder="Authentication-Results: mx.example.org; spf=pass ..." /></label><small>Provided headers can be forged. They are treated as unverified unless your trusted gateway is configured by the deployment administrator.</small></details>
       </div> : <div className={`upload-dropzone${dragging ? " dragging" : ""}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); useFile(event.dataTransfer.files[0]); }}>
         <input ref={fileRef} className="visually-hidden" type="file" accept=".eml,message/rfc822,application/octet-stream,text/plain" aria-label="Choose an EML file" onChange={(event) => useFile(event.currentTarget.files?.[0])} />
         <span className="upload-symbol">EML</span><b>{file?.name || "Drop an email file here"}</b><p>{file ? `${(file.size / 1024).toFixed(1)} KB · content is parsed in memory and not saved` : "Upload a .eml file up to 2 MB. Attachments are listed as metadata and never opened."}</p>
