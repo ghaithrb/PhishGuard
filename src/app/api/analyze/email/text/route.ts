@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
   let saved = false;
   let analysisId: string | null = null;
   if (identity && isSupabaseConfigured()) {
-    const result = await saveEmailAnalysis(identity.supabase, identity.user, "text", input, analysis);
+    const result = await saveEmailAnalysis(identity.user, "text", input, analysis);
     saved = result.saved; analysisId = result.id;
   }
   return NextResponse.json({ ok: true, analysis, saved, analysisId, storedMessageContent: false });

@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
   let saved = false;
   let analysisId: string | null = null;
   if (identity && isSupabaseConfigured()) {
-    const stored = await saveUrlAnalysis(identity.supabase, identity.user, inspection.normalized, inspection.hostname, result);
+    const stored = await saveUrlAnalysis(identity.user, inspection.normalized, inspection.hostname, result);
     saved = stored.saved; analysisId = stored.id;
   }
   return NextResponse.json({ ok: true, analysis: result, saved, analysisId, providerResults: reputation, openedDestination: false });

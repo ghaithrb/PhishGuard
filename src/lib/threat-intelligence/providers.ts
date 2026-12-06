@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import type { Finding } from "@/lib/analysis/types";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export interface ProviderResult {
   provider: "Google Safe Browsing" | "URLhaus" | "VirusTotal";
@@ -57,9 +58,10 @@ async function virusTotal(url: string): Promise<ProviderResult> {
 }
 
 async function cachedProvider(supabase: SupabaseClient | null, user: User | null, url: string, provider: ProviderResult["provider"], run: (url: string) => Promise<ProviderResult>) {
+  const admin = supabase && user ? createSupabaseAdminClient() : null;
   const hash = urlHash(url);
-  if (supabase && user) {
-    const { data } = await supabase.from("threat_intelligence").select("verdict,details,expires_at").eq("user_id", user.id).eq("indicator_hash", hash).eq("provider", provider).maybeSingle();
+  if (admin && user) {
+    const { data } = await admin.from("threat_intelligence").select("verdict,details,expires_at").eq("user_id", user.id).eq("indicator_hash", hash).eq("provider", provider).maybeSingle();
     if (data && Date.parse(data.expires_at) > Date.now()) {
       const details = data.details as { detail?: string };
       return { provider, verdict: data.verdict as ProviderResult["verdict"], attribution: provider, detail: details.detail || "Cached provider result." };
@@ -68,8 +70,8 @@ async function cachedProvider(supabase: SupabaseClient | null, user: User | null
   let result: ProviderResult;
   try { result = await run(url); }
   catch { result = { provider, verdict: "error", attribution: provider, detail: "Provider request failed or timed out." }; }
-  if (supabase && user && result.verdict !== "error") {
-    await supabase.from("threat_intelligence").upsert({
+  if (admin && user && result.verdict !== "error") {
+    await admin.from("threat_intelligence").upsert({
       user_id: user.id, indicator_type: "url", indicator_hash: hash, provider,
       verdict: result.verdict, details: { detail: result.detail },
       checked_at: new Date().toISOString(), expires_at: new Date(Date.now() + PROVIDER_CACHE_TTL_SECONDS * 1000).toISOString(),

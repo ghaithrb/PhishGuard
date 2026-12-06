@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
   let saved = false;
   let analysisId: string | null = null;
   if (identity && isSupabaseConfigured()) {
-    const result = await saveEmailAnalysis(identity.supabase, identity.user, "eml", parsed.input, analysis);
+    const result = await saveEmailAnalysis(identity.user, "eml", parsed.input, analysis);
     saved = result.saved; analysisId = result.id;
   }
   return NextResponse.json({ ok: true, analysis, saved, analysisId, storedMessageContent: false, extracted: { sender: parsed.input.sender, recipient: parsed.input.recipient, replyTo: parsed.input.replyTo, subject: parsed.input.subject, date: parsed.date, attachmentCount: parsed.attachmentMetadata.length, warnings: parsed.warnings } });

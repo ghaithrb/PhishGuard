@@ -197,28 +197,42 @@ create policy "roles_read_authenticated" on public.roles for select to authentic
 create policy "user_roles_read_own_or_admin" on public.user_roles for select to authenticated using (user_id = (select auth.uid()) or public.has_role('admin'));
 
 create policy "analyses_select_own" on public.email_analyses for select to authenticated using (user_id = (select auth.uid()));
-create policy "analyses_insert_own" on public.email_analyses for insert to authenticated with check (user_id = (select auth.uid()));
 create policy "analyses_delete_own" on public.email_analyses for delete to authenticated using (user_id = (select auth.uid()));
 create policy "indicators_select_own" on public.email_indicators for select to authenticated using (user_id = (select auth.uid()));
-create policy "indicators_insert_own" on public.email_indicators for insert to authenticated with check (user_id = (select auth.uid()) and exists (select 1 from public.email_analyses a where a.id = analysis_id and a.user_id = (select auth.uid())));
 create policy "indicators_delete_own" on public.email_indicators for delete to authenticated using (user_id = (select auth.uid()));
 create policy "urls_select_own" on public.urls for select to authenticated using (user_id = (select auth.uid()));
-create policy "urls_insert_own" on public.urls for insert to authenticated with check (user_id = (select auth.uid()) and (analysis_id is null or exists (select 1 from public.email_analyses a where a.id = analysis_id and a.user_id = (select auth.uid()))));
 create policy "urls_delete_own" on public.urls for delete to authenticated using (user_id = (select auth.uid()));
 create policy "url_results_select_own" on public.url_scan_results for select to authenticated using (user_id = (select auth.uid()));
-create policy "url_results_insert_own" on public.url_scan_results for insert to authenticated with check (user_id = (select auth.uid()) and exists (select 1 from public.urls u where u.id = url_id and u.user_id = (select auth.uid())));
 create policy "findings_select_own" on public.analysis_findings for select to authenticated using (user_id = (select auth.uid()));
-create policy "findings_insert_own" on public.analysis_findings for insert to authenticated with check (user_id = (select auth.uid()) and exists (select 1 from public.email_analyses a where a.id = analysis_id and a.user_id = (select auth.uid())));
 create policy "ml_select_own" on public.ml_predictions for select to authenticated using (user_id = (select auth.uid()));
-create policy "ml_insert_own" on public.ml_predictions for insert to authenticated with check (user_id = (select auth.uid()) and exists (select 1 from public.email_analyses a where a.id = analysis_id and a.user_id = (select auth.uid())));
 create policy "threats_select_own" on public.threat_intelligence for select to authenticated using (user_id = (select auth.uid()));
-create policy "threats_insert_own" on public.threat_intelligence for insert to authenticated with check (user_id = (select auth.uid()));
 create policy "audit_select_own_or_admin" on public.audit_logs for select to authenticated using (user_id = (select auth.uid()) or public.has_role('admin'));
-create policy "audit_insert_own" on public.audit_logs for insert to authenticated with check (user_id = (select auth.uid()));
 
-grant select, insert, delete on public.email_analyses, public.email_indicators, public.urls,
+-- Authenticated clients can read and delete their own records. All analysis
+-- writes go through server code holding the server-only service role key.
+grant select, delete on public.email_analyses, public.email_indicators, public.urls,
   public.url_scan_results, public.analysis_findings, public.ml_predictions,
-  public.threat_intelligence, public.audit_logs to authenticated;
+  public.threat_intelligence to authenticated;
+grant select on public.audit_logs to authenticated;
 grant select, update on public.profiles to authenticated;
 grant select on public.roles, public.user_roles to authenticated;
+
+create or replace function public.delete_expired_analyses()
+returns integer language plpgsql security definer set search_path = '' as $$
+declare affected integer;
+begin
+  with expired as (
+    delete from public.email_analyses a using public.profiles p
+    where a.user_id = p.id and p.retention_days > 0
+      and a.created_at < now() - make_interval(days => p.retention_days)
+    returning a.user_id, a.id
+  )
+  insert into public.audit_logs(user_id, action, resource_type, resource_id, metadata)
+  select user_id, 'analysis.retention_deleted', 'email_analysis', id, '{}'::jsonb from expired;
+  get diagnostics affected = row_count;
+  return affected;
+end;
+$$;
+revoke all on function public.delete_expired_analyses() from public, anon, authenticated;
+grant execute on function public.delete_expired_analyses() to service_role;
 
