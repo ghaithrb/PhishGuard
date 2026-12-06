@@ -7,6 +7,7 @@ const colors = ["#3bc681", "#f2ad4d", "#ec626d"];
 export function DashboardCharts({ activity = [], distribution = [], mode }: {
   activity?: Array<{ date: string; safe: number; suspicious: number; phishing: number }>;
   distribution?: number[];
+  mode: "activity" | "distribution";
 }) {
   const data = [
     { name: "Safe", value: distribution[0] || 0 },

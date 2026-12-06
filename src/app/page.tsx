@@ -95,7 +95,7 @@ function InspectionPreview() {
         <div className="preview-foot"><Sparkles size={13} /> Findings are shown with their evidence</div>
       </div>
       <div className="float-note note-top"><span className="note-symbol"><ScanLine size={15} /></span><span><b>Multiple checks</b><small>One clear summary</small></span></div>
-      <div className="float-note note-bottom"><span className="note-check"><Check size={14} /></span><span><b>Private by design</b><small>Message content stays yours</small></span></div>
+      <div className="float-note note-bottom"><span className="note-check"><Check size={14} /></span><span><b>Private by default</b><small>Message bodies are not stored</small></span></div>
     </div>
   );
 }
@@ -112,7 +112,7 @@ export default function HomePage() {
             <a href="#principles">Security</a>
           </nav>
           <div className="header-actions">
-            <Link className="text-link" href="/dashboard">Dashboard preview</Link>
+            <Link className="text-link" href="/login">Sign in</Link>
             <Link className="button button-small button-primary" href="/dashboard">Open workspace <ArrowUpRight size={15} /></Link>
           </div>
         </div>
@@ -124,10 +124,10 @@ export default function HomePage() {
           <h1>Detect Phishing<br />Before It <span className="headline-accent">Reaches You.</span></h1>
           <p className="hero-lede">Analyze suspicious emails, inspect malicious URLs, and understand cyber threats with intelligent security analysis.</p>
           <div className="hero-actions">
-            <Link href="/dashboard" className="button button-primary">View Dashboard Preview <ArrowRight size={17} /></Link>
+            <Link href="/dashboard/scan" className="button button-primary">Start analyzing <ArrowRight size={17} /></Link>
             <a href="#capabilities" className="button button-secondary">Explore Features <ArrowDown size={16} /></a>
           </div>
-          <div className="hero-trust"><span className="trust-icon"><LockKeyhole size={14} /></span><span>Built to explain its findings.<b> Your message stays private.</b></span></div>
+          <div className="hero-trust"><span className="trust-icon"><LockKeyhole size={14} /></span><span>Built to explain its findings.<b> Message bodies are not stored by default.</b></span></div>
         </div>
         <InspectionPreview />
         <div className="hero-bottom"><span>SECURITY THAT SHOWS ITS WORK</span><span className="hero-bottom-rule" /><span>DESIGNED FOR CLEARER DECISIONS</span></div>

@@ -8,3 +8,7 @@ export function isSupabaseConfigured(): boolean {
   } catch { return false; }
 }
 
+export function isServerPersistenceConfigured(): boolean {
+  return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+

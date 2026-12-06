@@ -9,7 +9,9 @@ export async function authenticateApi(request: NextRequest) {
     return { response: NextResponse.json({ ok: false, error: { code: "INVALID_ORIGIN", message: "Request origin is not allowed." } }, { status: 403 }) };
   }
   if (isSupabaseConfigured()) {
-    const identity = await requestIdentity();
+    let identity: Awaited<ReturnType<typeof requestIdentity>> | undefined;
+    try { identity = await requestIdentity(); }
+    catch { return { response: NextResponse.json({ ok: false, error: { code: "AUTH_UNAVAILABLE", message: "Authentication service is temporarily unavailable." } }, { status: 503 }) }; }
     if (!identity) return { response: NextResponse.json({ ok: false, error: { code: "UNAUTHORIZED", message: "Sign in to use this feature." } }, { status: 401 }) };
     if ("rateLimited" in identity) return { response: NextResponse.json({ ok: false, error: { code: "RATE_LIMITED", message: "Too many requests. Try again shortly." } }, { status: 429, headers: { "retry-after": String(identity.retryAfter) } }) };
     return { identity };

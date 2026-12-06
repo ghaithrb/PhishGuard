@@ -4,7 +4,7 @@ import { jsonError } from "@/lib/security/http";
 import { MAX_EML_BYTES, parseEml } from "@/lib/email-parser/eml";
 import { analyzeWithOptions } from "@/lib/analysis/service";
 import { saveEmailAnalysis } from "@/lib/analysis/persist";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isServerPersistenceConfigured, isSupabaseConfigured } from "@/lib/supabase/config";
 import { validateEmlFileMetadata } from "@/lib/email-parser/validation";
 
 export const runtime = "nodejs";
@@ -29,13 +29,18 @@ export async function POST(request: NextRequest) {
   const shareUrlsWithProviders = form.get("shareUrlsWithProviders") === "true";
   const allowMlProcessing = form.get("allowMlProcessing") === "true";
   const identity = auth.identity && "user" in auth.identity ? auth.identity : null;
-  const analysis = await analyzeWithOptions(parsed.input, { shareUrlsWithProviders, allowMlProcessing, supabase: identity?.supabase || null, user: identity?.user || null });
+  let analysis;
+  try { analysis = await analyzeWithOptions(parsed.input, { shareUrlsWithProviders, allowMlProcessing, supabase: identity?.supabase || null, user: identity?.user || null }); }
+  catch { return jsonError("Analysis service is temporarily unavailable.", 503, "ANALYSIS_UNAVAILABLE"); }
   let saved = false;
   let analysisId: string | null = null;
   if (identity && isSupabaseConfigured()) {
-    const result = await saveEmailAnalysis(identity.user, "eml", parsed.input, analysis);
-    saved = result.saved; analysisId = result.id;
+    try { const result = await saveEmailAnalysis(identity.user, "eml", parsed.input, analysis); saved = result.saved; analysisId = result.id; }
+    catch { saved = false; analysisId = null; }
   }
-  return NextResponse.json({ ok: true, analysis, saved, analysisId, storedMessageContent: false, extracted: { sender: parsed.input.sender, recipient: parsed.input.recipient, replyTo: parsed.input.replyTo, subject: parsed.input.subject, date: parsed.date, attachments: parsed.attachmentMetadata, warnings: parsed.warnings } });
+  const saveNotice = saved ? "Saved to your analysis history." : identity
+    ? isServerPersistenceConfigured() ? "Analysis completed, but the server could not save it. Check database setup." : "Analysis completed in memory. Server-side database writes are not configured, so it was not saved."
+    : "Analysis completed in memory. Sign in to a configured workspace to save results.";
+  return NextResponse.json({ ok: true, analysis, saved, analysisId, saveNotice, storedMessageContent: false, extracted: { sender: parsed.input.sender, recipient: parsed.input.recipient, replyTo: parsed.input.replyTo, subject: parsed.input.subject, date: parsed.date, attachments: parsed.attachmentMetadata, warnings: parsed.warnings } });
 }
 

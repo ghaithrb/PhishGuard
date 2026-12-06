@@ -4,9 +4,9 @@ import { jsonError } from "@/lib/security/http";
 import { urlSchema } from "@/lib/validations/analysis";
 import { inspectUrl } from "@/lib/analysis/url";
 import type { AnalysisResult } from "@/lib/analysis/types";
-import { checkUrlReputation } from "@/lib/threat-intelligence/providers";
+import { checkUrlReputation, providerFailures } from "@/lib/threat-intelligence/providers";
 import { saveUrlAnalysis } from "@/lib/analysis/persist-url";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isServerPersistenceConfigured, isSupabaseConfigured } from "@/lib/supabase/config";
 import { readJsonBody } from "@/lib/security/body";
 
 export const runtime = "nodejs";
@@ -15,6 +15,7 @@ export const maxDuration = 15;
 export async function POST(request: NextRequest) {
   const auth = await authenticateApi(request);
   if (auth.response) return auth.response;
+  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return jsonError("Content-Type must be application/json.", 415, "UNSUPPORTED_MEDIA_TYPE");
   const body = await readJsonBody(request, 5_000);
   if (!body.ok) return jsonError(body.message, body.status, body.code);
   const parsed = urlSchema.safeParse(body.value);
@@ -24,7 +25,8 @@ export async function POST(request: NextRequest) {
   const identity = auth.identity && "user" in auth.identity ? auth.identity : null;
   let reputation = [] as Awaited<ReturnType<typeof checkUrlReputation>>;
   if (parsed.data.shareWithProviders && inspection.isPublicHttpUrl) {
-    reputation = await checkUrlReputation(inspection.normalized, identity?.supabase || null, identity?.user || null);
+    try { reputation = await checkUrlReputation(inspection.normalized, identity?.supabase || null, identity?.user || null); }
+    catch { reputation = providerFailures(); }
   }
   const malicious = reputation.filter((item) => item.verdict === "malicious");
   const findings = [...inspection.findings];
@@ -48,9 +50,12 @@ export async function POST(request: NextRequest) {
   let saved = false;
   let analysisId: string | null = null;
   if (identity && isSupabaseConfigured()) {
-    const stored = await saveUrlAnalysis(identity.user, inspection.normalized, inspection.hostname, result);
-    saved = stored.saved; analysisId = stored.id;
+    try { const stored = await saveUrlAnalysis(identity.user, inspection.normalized, inspection.hostname, result); saved = stored.saved; analysisId = stored.id; }
+    catch { saved = false; analysisId = null; }
   }
-  return NextResponse.json({ ok: true, analysis: result, saved, analysisId, providerResults: reputation, openedDestination: false });
+  const saveNotice = saved ? "Saved to your analysis history." : identity
+    ? isServerPersistenceConfigured() ? "Analysis completed, but the server could not save it. Check database setup." : "Analysis completed in memory. Server-side database writes are not configured, so it was not saved."
+    : "Analysis completed in memory. Sign in to a configured workspace to save results.";
+  return NextResponse.json({ ok: true, analysis: result, saved, analysisId, saveNotice, providerResults: reputation, openedDestination: false });
 }
 

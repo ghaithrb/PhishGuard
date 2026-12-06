@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { AnalysisResult } from "@/lib/analysis/types";
 
-export function AnalysisResultView({ result, saved, analysisId }: { result: AnalysisResult; saved: boolean; analysisId?: string | null }) {
+export function AnalysisResultView({ result, saved, analysisId, saveNotice }: { result: AnalysisResult; saved: boolean; analysisId?: string | null; saveNotice?: string }) {
   const tone = result.verdict.toLowerCase();
   return (
     <section className="result-panel" aria-live="polite" aria-labelledby="result-title">
@@ -22,7 +22,7 @@ export function AnalysisResultView({ result, saved, analysisId }: { result: Anal
       <div className="result-section"><h3>Recommended next steps</h3><ul className="recommendations">{result.recommendations.map((recommendation) => <li key={recommendation}>{recommendation}</li>)}</ul></div>
       {result.ml.available && <div className="result-section"><h3>Machine learning result</h3><p className="result-summary">Model label: {result.ml.label}. Raw model confidence: {Math.round((result.ml.confidence || 0) * 100)}% (not a calibrated probability). Version: {result.ml.modelVersion || "unknown"}.</p></div>}
       {result.providerResults && result.providerResults.length > 0 && <div className="result-section"><h3>Threat intelligence providers</h3><ul className="indicator-list">{result.providerResults.map((provider) => <li key={provider.provider}><b>{provider.attribution}</b><span className={`provider-state ${provider.verdict}`}>{provider.verdict}: {provider.detail}</span></li>)}</ul></div>}
-      <div className="result-footer"><span>{saved ? "Saved to your analysis history." : "This result is not saved to an account."}</span><span>{new Date(result.createdAt).toLocaleString()}</span>{saved && analysisId && <Link href={`/dashboard/reports/${analysisId}`}>View report</Link>}</div>
+      <div className="result-footer"><span>{saved ? "Saved to your analysis history." : saveNotice || "This result is not saved to an account."}</span><time dateTime={result.createdAt}>{result.createdAt}</time>{saved && analysisId && <Link href={`/dashboard/reports/${analysisId}`}>View report</Link>}</div>
     </section>
   );
 }

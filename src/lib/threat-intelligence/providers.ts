@@ -8,9 +8,16 @@ export interface ProviderResult {
   verdict: "malicious" | "clean" | "unknown" | "error";
   attribution: string;
   detail: string;
+  cacheForSeconds?: number;
 }
 
-const PROVIDER_CACHE_TTL_SECONDS = 30 * 60;
+export function providerFailures(): ProviderResult[] {
+  return ["Google Safe Browsing", "URLhaus", "VirusTotal"].map((provider) => ({
+    provider: provider as ProviderResult["provider"], verdict: "error", attribution: provider,
+    detail: "Provider lookup could not be completed.",
+  }));
+}
+
 const urlHash = (url: string) => createHash("sha256").update(url).digest("hex");
 
 async function timedFetch(input: string | URL, init?: RequestInit) {
@@ -26,8 +33,9 @@ async function safeBrowsing(url: string): Promise<ProviderResult> {
     body: JSON.stringify({ client: { clientId: "phishguard", clientVersion: "1.0" }, threatInfo: { threatTypes: ["MALWARE", "SOCIAL_ENGINEERING", "UNWANTED_SOFTWARE", "POTENTIALLY_HARMFUL_APPLICATION"], platformTypes: ["ANY_PLATFORM"], threatEntryTypes: ["URL"], threatEntries: [{ url }] } }),
   });
   if (!response.ok) return { ...base, verdict: "error", detail: `Provider returned HTTP ${response.status}.` };
-  const data = await response.json() as { matches?: unknown[] };
-  return { ...base, verdict: data.matches?.length ? "malicious" : "clean", detail: data.matches?.length ? "URL matched a listed threat category." : "No threat match returned." };
+  const data = await response.json() as { matches?: Array<{ cacheDuration?: string }> };
+  const cacheDurations = (data.matches || []).map((match) => Number(match.cacheDuration?.replace(/s$/, ""))).filter((value) => Number.isFinite(value) && value > 0);
+  return { ...base, verdict: data.matches?.length ? "malicious" : "clean", detail: data.matches?.length ? "URL matched a listed threat category." : "No threat match returned.", cacheForSeconds: cacheDurations.length ? Math.floor(Math.min(...cacheDurations)) : undefined };
 }
 
 async function urlhaus(url: string): Promise<ProviderResult> {
@@ -70,11 +78,11 @@ async function cachedProvider(supabase: SupabaseClient | null, user: User | null
   let result: ProviderResult;
   try { result = await run(url); }
   catch { result = { provider, verdict: "error", attribution: provider, detail: "Provider request failed or timed out." }; }
-  if (admin && user && result.verdict !== "error") {
+  if (admin && user && result.verdict === "malicious" && result.cacheForSeconds && result.cacheForSeconds > 0) {
     await admin.from("threat_intelligence").upsert({
       user_id: user.id, indicator_type: "url", indicator_hash: hash, provider,
       verdict: result.verdict, details: { detail: result.detail },
-      checked_at: new Date().toISOString(), expires_at: new Date(Date.now() + PROVIDER_CACHE_TTL_SECONDS * 1000).toISOString(),
+      checked_at: new Date().toISOString(), expires_at: new Date(Date.now() + result.cacheForSeconds * 1000).toISOString(),
     }, { onConflict: "user_id,indicator_hash,provider" });
   }
   return result;

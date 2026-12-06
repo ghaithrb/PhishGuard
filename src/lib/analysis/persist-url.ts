@@ -12,15 +12,19 @@ export async function saveUrlAnalysis(user: User, url: string, hostname: string,
   }).select("id").single();
   if (error || !analysis) return { id: null, saved: false };
   const { data: urlRow, error: urlError } = await admin.from("urls").insert({ user_id: user.id, analysis_id: analysis.id, normalized_url: url, hostname }).select("id").single();
-  if (!urlError && urlRow) {
-    await admin.from("url_scan_results").insert({ user_id: user.id, url_id: urlRow.id, verdict: result.verdict, risk_score: result.riskScore, result: { findings: result.findings, coveragePercent: result.coveragePercent } });
-  }
-  if (result.findings.length) await admin.from("analysis_findings").insert(result.findings.map((finding) => ({
+  if (urlError || !urlRow) { await admin.from("email_analyses").delete().eq("id", analysis.id); return { id: null, saved: false }; }
+  const { error: scanError } = await admin.from("url_scan_results").insert({ user_id: user.id, url_id: urlRow.id, verdict: result.verdict, risk_score: result.riskScore, result: { findings: result.findings, coveragePercent: result.coveragePercent, providerResults: (result.providerResults || []).map(({ provider, verdict, attribution, detail }) => ({ provider, verdict, attribution, detail })) } });
+  if (scanError) { await admin.from("email_analyses").delete().eq("id", analysis.id); return { id: null, saved: false }; }
+  if (result.findings.length) {
+    const { error: findingsError } = await admin.from("analysis_findings").insert(result.findings.map((finding) => ({
     analysis_id: analysis.id, user_id: user.id, category: finding.category, severity: finding.severity,
     title: finding.title, description: finding.description, evidence: finding.evidence,
     recommendation: finding.recommendation, score: finding.risk,
-  })));
-  await admin.from("audit_logs").insert({ user_id: user.id, action: "url_scan.created", resource_type: "email_analysis", resource_id: analysis.id });
+    })));
+    if (findingsError) { await admin.from("email_analyses").delete().eq("id", analysis.id); return { id: null, saved: false }; }
+  }
+  const { error: auditError } = await admin.from("audit_logs").insert({ user_id: user.id, action: "url_scan.created", resource_type: "email_analysis", resource_id: analysis.id });
+  if (auditError) { await admin.from("email_analyses").delete().eq("id", analysis.id); return { id: null, saved: false }; }
   return { id: analysis.id as string, saved: true };
 }
 

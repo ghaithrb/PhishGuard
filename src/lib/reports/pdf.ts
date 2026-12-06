@@ -1,6 +1,6 @@
 export function makeReportPdf(lines: string[]) {
   const wrapped = lines.flatMap((line) => {
-    const clean = line.normalize("NFKD").replace(/[^\x20-\x7E]/g, "?");
+    const clean = line.replace(/[\x00-\x1f\x7f]/g, " ").normalize("NFKD").replace(/[^\x20-\x7E]/g, "?");
     const result: string[] = [];
     for (let index = 0; index < clean.length; index += 88) result.push(clean.slice(index, index + 88));
     return result.length ? result : [""];

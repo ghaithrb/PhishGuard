@@ -9,7 +9,7 @@ export function UrlScanner() {
   const [share, setShare] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<{ analysis: AnalysisResult; saved: boolean; analysisId?: string | null } | null>(null);
+  const [result, setResult] = useState<{ analysis: AnalysisResult; saved: boolean; analysisId?: string | null; saveNotice?: string } | null>(null);
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError(""); setResult(null);
     try {
@@ -28,7 +28,7 @@ export function UrlScanner() {
       {error && <p className="form-message form-error" role="alert">{error}</p>}
       <button className="button button-primary scanner-submit" disabled={busy}>{busy ? "Checking…" : "Inspect URL"}</button>
     </form>
-    {result && <AnalysisResultView result={result.analysis} saved={result.saved} analysisId={result.analysisId} />}
+    {result && <AnalysisResultView result={result.analysis} saved={result.saved} analysisId={result.analysisId} saveNotice={result.saveNotice} />}
   </div>;
 }
 

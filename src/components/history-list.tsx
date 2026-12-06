@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface AnalysisRow { id: string; source: string; subject: string; sender: string; verdict: string; risk_score: number; coverage_percent: number; created_at: string; summary: string }
 
@@ -16,25 +16,31 @@ export function HistoryList() {
   const [to, setTo] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(true);
+  const requestRef = useRef<AbortController | null>(null);
 
   const load = useCallback(async () => {
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
+    setBusy(true);
     const params = new URLSearchParams({ page: String(page), pageSize: "20", q: search, sort: sort === "risk" ? "risk" : "created", direction: sort === "risk" ? "desc" : "desc" });
     if (verdict) params.set("verdict", verdict);
     if (from) params.set("from", from);
     if (to) params.set("to", `${to}T23:59:59.999Z`);
     try {
-      const response = await fetch(`/api/analyses?${params}`, { cache: "no-store" });
+      const response = await fetch(`/api/analyses?${params}`, { cache: "no-store", signal: controller.signal });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error?.message || "History is unavailable.");
       setRows(result.data); setTotal(result.total); setMessage("");
-    } catch (error) { setRows([]); setTotal(0); setMessage(error instanceof Error ? error.message : "History is unavailable."); }
-    finally { setBusy(false); }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) { setRows([]); setTotal(0); setMessage(error instanceof Error ? error.message : "History is unavailable."); }
+    } finally { if (requestRef.current === controller) setBusy(false); }
   }, [page, search, sort, verdict, from, to]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => { void load(); }, 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
+    const timer = window.setTimeout(() => { void load(); }, search ? 250 : 0);
+    return () => { window.clearTimeout(timer); requestRef.current?.abort(); };
+  }, [load, search]);
 
   async function remove(id: string) {
     if (!window.confirm("Delete this analysis and its associated findings?")) return;
