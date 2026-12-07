@@ -16,6 +16,8 @@
 
 # tooling
 /coverage
+__pycache__/
+*.py[cod]
 ml-engine/models/*.joblib
 ml-engine/models/*.pkl
 ml-engine/models/evaluation-*.json
