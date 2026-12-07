@@ -12,7 +12,7 @@ GitHub Actions in `.github/workflows/ci.yml` run lint, type checking, applicatio
 2. Apply `supabase/migrations/0001_initial_schema.sql` once. The migration enables RLS on user-owned tables and restricts record creation to server-side service-role writes. A service-role key is never used in browser code.
 3. Configure Supabase Auth email/password providers, your site URL, and the callback `/auth/callback`.
 4. Add `https://phishguard.vercel.app/auth/callback` to Auth redirect URLs after the target domain is assigned. Also set `NEXT_PUBLIC_SITE_URL=https://phishguard.vercel.app` in the Vercel environment.
-5. Set `TRUSTED_AUTH_SERVERS` only to exact authserv-id values inserted by the receiving mail gateway. Leave it empty when gateway headers cannot be verified.
+5. Message-supplied `Authentication-Results` headers are always excluded from scoring. Do not configure a trusted authserv-id for user-provided mail; a future gateway integration must verify those results outside the message.
 6. Run `supabase/tests/rls.sql` against a disposable local Supabase database to check user isolation and server-only writes.
 
 ## Vercel

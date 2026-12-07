@@ -27,21 +27,14 @@ test("a single shortener does not produce a phishing verdict", () => {
   assert.equal(result.ml.available, false);
 });
 
-test("unverified Authentication-Results is shown but excluded from scoring", () => {
-  const old = process.env.TRUSTED_AUTH_SERVERS;
-  delete process.env.TRUSTED_AUTH_SERVERS;
-  try {
-    const result = analyzeMessage({ body: "Hello, this is a routine update.", headers: { "authentication-results": "mx.attacker.test; spf=pass" } });
-    const signal = result.categories.find((item) => item.category === "authentication");
-    assert.equal(signal?.available, false);
-    assert.ok(result.findings.some((finding) => finding.id === "auth-unverified-header"));
-  } finally {
-    if (old === undefined) delete process.env.TRUSTED_AUTH_SERVERS;
-    else process.env.TRUSTED_AUTH_SERVERS = old;
-  }
+test("message-supplied Authentication-Results is shown but excluded from scoring", () => {
+  const result = analyzeMessage({ body: "Hello, this is a routine update.", headers: { "authentication-results": "mx.attacker.test; spf=pass" } });
+  const signal = result.categories.find((item) => item.category === "authentication");
+  assert.equal(signal?.available, false);
+  assert.ok(result.findings.some((finding) => finding.id === "auth-unverified-header"));
 });
 
-test("independent authentication, sender, URL, content, and provider evidence can raise a phishing verdict", () => {
+test("a forged trusted-server header cannot affect risk, while independent evidence can", () => {
   const old = process.env.TRUSTED_AUTH_SERVERS;
   process.env.TRUSTED_AUTH_SERVERS = "mx.example.test";
   try {
@@ -53,7 +46,8 @@ test("independent authentication, sender, URL, content, and provider evidence ca
     }, { reputation: [{ provider: "URLhaus", attribution: "URLhaus", verdict: "malicious", detail: "test listing" }] });
     assert.equal(result.verdict, "PHISHING");
     assert.ok(result.riskScore >= 70);
-    assert.equal(result.coveragePercent, 75);
+    assert.equal(result.coveragePercent, 55);
+    assert.equal(result.categories.find((item) => item.category === "authentication")?.available, false);
   } finally {
     if (old === undefined) delete process.env.TRUSTED_AUTH_SERVERS;
     else process.env.TRUSTED_AUTH_SERVERS = old;

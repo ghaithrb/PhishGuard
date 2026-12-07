@@ -64,7 +64,7 @@ Copy `.env.example` and configure only the services you use. Provider keys and s
 
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Supabase browser-safe project configuration.
 - `SUPABASE_SERVICE_ROLE_KEY`: server-only trusted writes, cache, audit, cleanup, account deletion, and distributed rate limiting.
-- `TRUSTED_AUTH_SERVERS`: comma-separated exact `authserv-id` values from the receiving mail gateway. User-provided authentication headers are ignored for scoring unless the gateway is explicitly trusted.
+- Message-supplied `Authentication-Results` headers are displayed as context but always ignored for scoring because they can be forged.
 - `GOOGLE_SAFE_BROWSING_API_KEY`, `VIRUSTOTAL_API_KEY`, `URLHAUS_AUTH_KEY`: optional reputation provider credentials. URLhaus can return results without an auth key, subject to current provider policy.
 - `ML_SERVICE_URL`, `ML_SERVICE_API_KEY`: optional separately hosted ML inference endpoint. Message subject/body is sent only after an explicit per-scan opt-in.
 - `CRON_SECRET`: strong random bearer secret for scheduled data-retention cleanup.

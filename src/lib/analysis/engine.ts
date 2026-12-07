@@ -16,23 +16,8 @@ function authenticationSignal(headers: Record<string, string>) {
   const auth = Object.entries(headers).find(([name]) => name.toLowerCase() === "authentication-results")?.[1] || "";
   if (!auth) return { available: false, risk: 0, findings: [] as Finding[] };
   const authserv = auth.match(/^\s*([^;\s]+)/)?.[1]?.toLowerCase() || "";
-  const trusted = (process.env.TRUSTED_AUTH_SERVERS || "").split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
-  if (!authserv || !trusted.includes(authserv)) {
-    const finding: Finding = { id: "auth-unverified-header", category: "authentication", severity: "info", title: "Authentication header is unverified", description: "This Authentication-Results value was supplied with the message and could be forged. It is shown as context, not used to confirm authentication.", evidence: `authserv-id: ${authserv || "missing"}`, recommendation: "Only trust authentication results added by your receiving mail gateway.", risk: 0 };
-    return { available: false, risk: 0, findings: [finding] };
-  }
-  const findings: Finding[] = [];
-  for (const mechanism of ["spf", "dkim", "dmarc"] as const) {
-    const match = auth.match(new RegExp(`\\b${mechanism}\\s*=\\s*([a-z]+)`, "i"));
-    if (!match) continue;
-    const result = match[1].toLowerCase();
-    if (["fail", "softfail", "permerror", "temperror"].includes(result)) {
-      const risk = result === "fail" ? 45 : 30;
-      findings.push({ id: `auth-${mechanism}-${result}`, category: "authentication", severity: result === "fail" ? "high" : "medium", title: `${mechanism.toUpperCase()} ${result}`, description: `The available Authentication-Results header reports ${mechanism.toUpperCase()} ${result}.`, evidence: `${mechanism}=${result}`, recommendation: "Verify the message with the organization that supposedly sent it.", risk });
-    }
-  }
-  const risk = findings.length ? Math.min(100, Math.max(...findings.map((finding) => finding.risk)) + (findings.length > 1 ? 15 : 0)) : 0;
-  return { available: true, risk, findings };
+  const finding: Finding = { id: "auth-unverified-header", category: "authentication", severity: "info", title: "Authentication header is unverified", description: "This Authentication-Results value arrived as part of the supplied message and can be forged. It is shown as context, not used to confirm authentication or affect the risk score.", evidence: `authserv-id: ${authserv || "missing"}`, recommendation: "Verify authentication results through a trusted receiving mail gateway.", risk: 0 };
+  return { available: false, risk: 0, findings: [finding] };
 }
 
 export function analyzeMessage(input: AnalysisInput, options: AnalysisOptions = {}): AnalysisResult {

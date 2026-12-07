@@ -12,7 +12,7 @@ Authenticated reads and deletes are scoped by RLS to `auth.uid()`. Browser clien
 
 ## Authentication evidence
 
-Headers pasted by a user are untrusted and can be forged. PhishGuard does not count `Authentication-Results` as a trusted check unless its exact `authserv-id` is listed in the server-only `TRUSTED_AUTH_SERVERS` setting. This setting should only contain the receiving mail gateway's own identifier.
+Headers pasted by a user or included in an uploaded EML file are untrusted and can be forged. PhishGuard displays `Authentication-Results` as context but never uses message-supplied values in its risk score. A trusted gateway integration would need to provide server-authenticated evidence before those results can be scored.
 
 ## Rate limits
 

@@ -8,7 +8,9 @@ async function runRetention(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
   const header = request.headers.get("authorization") || "";
   const expected = secret ? `Bearer ${secret}` : "";
-  const authorized = expected.length > 0 && header.length === expected.length && timingSafeEqual(Buffer.from(header), Buffer.from(expected));
+  const headerBytes = Buffer.from(header);
+  const expectedBytes = Buffer.from(expected);
+  const authorized = expectedBytes.length > 0 && headerBytes.length === expectedBytes.length && timingSafeEqual(headerBytes, expectedBytes);
   if (!authorized) return NextResponse.json({ ok: false, error: { code: "UNAUTHORIZED", message: "Unauthorized." } }, { status: 401 });
   const admin = createSupabaseAdminClient();
   if (!admin) return NextResponse.json({ ok: false, error: { code: "NOT_CONFIGURED", message: "Retention cleanup is not configured." } }, { status: 503 });
