@@ -46,7 +46,7 @@ The SQL RLS smoke test is in `supabase/tests/rls.sql`; run it against a disposab
 - User-owned analysis history with search, verdict/date filters, risk sorting, pagination, and deletion.
 - Real dashboard counts and daily activity, threat indicator history, report pages, JSON downloads, and PDF exports.
 - Optional opt-in ML inference and a separate Python TF-IDF training/evaluation service. If no model is configured, the ML signal remains unavailable.
-- Server-side rate limiting, privacy-conscious retention settings and cleanup, audit records, security headers, and Vercel Cron configuration.
+- Server-side rate limiting, privacy-conscious retention settings and cleanup, audit records, security headers, and Vercel Cron configuration. Production API requests fail closed until the shared Supabase rate limiter is configured.
 
 ## Supabase setup
 
@@ -81,7 +81,7 @@ See [`ml-engine/README.md`](ml-engine/README.md). Training requires a legitimate
 - Reputation providers receive only selected public URL indicators, never the entire message. The user must opt in for each scan.
 - ML inference receives message text only after a separate explicit opt-in for that scan.
 - A URL's destination is never fetched by the server; provider lookups submit the URL string to configured providers after consent.
-- Local scan mode rate limiting uses per-process memory and is not distributed. Production uses the database-backed limiter when the service role key and migration are configured.
+- Local scan mode rate limiting uses per-process memory and is not distributed. Production requires the service role key and database migration for its shared limiter; analysis APIs fail closed when those are unavailable.
 - Risk scores are engineering scores, not calibrated probabilities. A SAFE result cannot guarantee safety.
 
 Report security issues privately to the repository maintainer. Do not include real phishing messages, credentials, or personal data in public bug reports.

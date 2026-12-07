@@ -333,8 +333,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #78a9ff; outline-offs
   .footer-inner > span:last-child { width: 100%; }
   .workspace { --sidebar-width: 246px; }
   .sidebar-collapsed { --sidebar-width: 246px; }
-  .workspace-sidebar { transform: translateX(-101%); box-shadow: 15px 0 50px rgba(0,0,0,.35); }
-  .mobile-sidebar-open .workspace-sidebar { transform: translateX(0); }
+  .workspace-sidebar { visibility: hidden; transform: translateX(-101%); box-shadow: 15px 0 50px rgba(0,0,0,.35); }
+  .mobile-sidebar-open .workspace-sidebar { visibility: visible; transform: translateX(0); }
   .sidebar-collapsed .workspace-sidebar { padding: 0 13px; }
   .sidebar-collapsed .sidebar-brand-row { justify-content: space-between; padding: 0 5px 0 7px; }
   .sidebar-collapsed .brand-name, .sidebar-collapsed .workspace-switch-copy, .sidebar-collapsed .sidebar-section-label, .sidebar-collapsed .nav-label, .sidebar-collapsed .nav-soon, .sidebar-collapsed .sidebar-note p, .sidebar-collapsed .profile-copy { display: initial; }

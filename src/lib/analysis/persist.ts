@@ -14,7 +14,8 @@ export async function saveEmailAnalysis(user: User, source: "text" | "eml", inpu
   if (error || !data) return { id: null, saved: false };
   const findings = result.findings.map((finding: Finding) => ({
     analysis_id: data.id, user_id: user.id, category: finding.category, severity: finding.severity,
-    title: finding.title, description: finding.description, evidence: finding.evidence,
+    title: finding.title, description: finding.description,
+    evidence: finding.category === "content" ? `Rule ${finding.id} matched; the message excerpt is not stored.` : finding.evidence,
     recommendation: finding.recommendation, score: finding.risk,
   }));
   if (findings.length) {

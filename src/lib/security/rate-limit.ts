@@ -15,9 +15,12 @@ export async function consumeRateLimit(key: string, limit = 20, windowSeconds = 
       const result = data as { allowed?: boolean; retry_after?: number };
       return { allowed: Boolean(result.allowed), retryAfter: Math.max(1, Number(result.retry_after) || 1) };
     }
+    // Do not silently replace the shared production limiter with per-instance
+    // memory when its database RPC is unavailable.
+    if (process.env.NODE_ENV === "production") return { allowed: false, retryAfter: 60 };
   }
-  // Development fallback only. Vercel instances do not share memory; production
-  // deployments should configure the Supabase RPC/service role above.
+  // Vercel instances do not share memory, so require the shared limiter in prod.
+  if (process.env.NODE_ENV === "production") return { allowed: false, retryAfter: 60 };
   const now = Date.now();
   const current = localWindows.get(key);
   if (!current || now >= current.reset) {

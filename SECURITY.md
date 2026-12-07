@@ -16,7 +16,7 @@ Headers pasted by a user are untrusted and can be forged. PhishGuard does not co
 
 ## Rate limits
 
-When configured, Supabase's atomic RPC stores shared per-user limits. Development fallback limits are process-local and provide no cross-instance guarantee. Production should set the service role key and apply the migration.
+Supabase's atomic RPC stores shared production limits. Development fallback limits are process-local and provide no cross-instance guarantee. Production analysis and authenticated API requests fail closed when the service role key or limiter RPC is unavailable; configure the service role key and apply the migration before deployment.
 
 ## Reporting issues
 

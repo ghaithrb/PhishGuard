@@ -18,7 +18,9 @@ export async function GET(request: NextRequest) {
     : { data: [], error: null };
   if (analysisError) return NextResponse.json({ ok: false, error: { code: "THREATS_UNAVAILABLE", message: "Threat intelligence is temporarily unavailable." } }, { status: 500 });
   const analysisMetadata = new Map((emailAnalyses || []).map((item) => [item.id, item.metadata as { provider_results?: Array<{ provider: string; verdict: string; attribution: string; detail: string }> }]));
-  const combined = new Map<string, { id: string; value: string; created_at: string; providerResults: Array<{ provider: string; verdict: string; checked_at: string }> }>();
+  type ProviderResult = { provider: string; verdict: string; checked_at: string; attribution?: string; detail?: string };
+  type ThreatIndicator = { id: string; value: string; created_at: string; providerResults: ProviderResult[] };
+  const combined = new Map<string, ThreatIndicator>();
   const indicatorRows = [
     ...(urls.data || []).map((item) => {
       const scanResults = item.url_scan_results as Array<{ result: { providerResults?: Array<{ provider: string; verdict: string; attribution?: string; detail: string }> }; created_at: string }>;
@@ -31,7 +33,7 @@ export async function GET(request: NextRequest) {
   ];
   for (const row of indicatorRows) {
     const hash = createHash("sha256").update(row.value).digest("hex");
-    const cached = combined.get(hash) || { ...row, providerResults: [] };
+    const cached: ThreatIndicator = combined.get(hash) || { ...row, providerResults: [] };
     if (new Date(row.created_at) > new Date(cached.created_at)) cached.created_at = row.created_at;
     const cachedResults = (intelligence.data || []).filter((item) => item.indicator_hash === hash).map((item) => ({ provider: item.provider, verdict: item.verdict, checked_at: item.checked_at, detail: (item.details as { detail?: string } | null)?.detail || "" }));
     for (const provider of [...row.providerResults, ...cachedResults]) if (!cached.providerResults.some((existing) => existing.provider === provider.provider)) cached.providerResults.push(provider);

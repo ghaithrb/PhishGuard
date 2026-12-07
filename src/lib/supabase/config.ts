@@ -1,6 +1,5 @@
-export function isSupabaseConfigured(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return false;
+export function isSecureSupabaseUrl(url = process.env.NEXT_PUBLIC_SUPABASE_URL): boolean {
+  if (!url) return false;
   try {
     const parsed = new URL(url);
     const localHttp = process.env.NODE_ENV !== "production" && parsed.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsed.hostname);
@@ -8,7 +7,11 @@ export function isSupabaseConfigured(): boolean {
   } catch { return false; }
 }
 
+export function isSupabaseConfigured(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) && isSecureSupabaseUrl();
+}
+
 export function isServerPersistenceConfigured(): boolean {
-  return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY) && isSecureSupabaseUrl();
 }
 
