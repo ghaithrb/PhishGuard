@@ -78,17 +78,10 @@ function useAppearance() {
   return useSyncExternalStore(subscribeAppearance, getAppearanceSnapshot, getServerSnapshot);
 }
 
-function getModeIcon(mode: Appearance) {
-  if (mode === "dark") return Moon;
-  if (mode === "clean") return Sun;
-  return Monitor;
-}
-
 export function AppearanceSwitch({ className = "" }: { className?: string }) {
   const appearance = useAppearance();
   const index = modes.indexOf(appearance);
   const next = modes[(index + 1) % modes.length];
-  const Icon = getModeIcon(appearance);
 
   return (
     <button
@@ -98,7 +91,7 @@ export function AppearanceSwitch({ className = "" }: { className?: string }) {
       aria-label={`Color theme: ${labels[appearance]}. Switch to ${labels[next]}.`}
       title={`Color theme: ${labels[appearance]} · click for ${labels[next]}`}
     >
-      <Icon size={16} aria-hidden="true" />
+      {appearance === "dark" ? <Moon size={16} aria-hidden="true" /> : appearance === "clean" ? <Sun size={16} aria-hidden="true" /> : <Monitor size={16} aria-hidden="true" />}
       <span className="theme-switch-label">{labels[appearance]}</span>
     </button>
   );
