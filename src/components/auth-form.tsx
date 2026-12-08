@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import { Brand } from "@/components/brand";
+import { AppearanceSwitch } from "@/components/appearance-control";
 import { loginAction, registerAction, type AuthActionState } from "@/app/auth/actions";
 
 const initial: AuthActionState = {};
@@ -13,7 +15,7 @@ export function AuthForm({ mode, next = "/dashboard" }: { mode: "login" | "regis
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="auth-heading">
-        <Link className="auth-brand" href="/"><span className="brand-mark">PG</span><span>PhishGuard</span></Link>
+        <div className="auth-card-top"><Brand className="auth-brand" compact priority /><AppearanceSwitch /></div>
         <p className="section-kicker">PRIVATE SECURITY WORKSPACE</p>
         <h1 id="auth-heading">{register ? "Create your account" : "Welcome back"}</h1>
         <p className="auth-intro">{register ? "Create an account to save your scans and review them later." : "Sign in to review your saved security analyses."}</p>

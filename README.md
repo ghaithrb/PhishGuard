@@ -6,6 +6,10 @@ PhishGuard combines local heuristics, optional consent-based reputation checks, 
 
 **Live demo:** [phishguard-two-phi.vercel.app](https://phishguard-two-phi.vercel.app)
 
+## Project
+
+![PhishGuard](assets/dash.png)
+
 ## Screenshots
 
 These browser screenshots use synthetic email samples in local mode. External reputation sharing and ML processing were left disabled.

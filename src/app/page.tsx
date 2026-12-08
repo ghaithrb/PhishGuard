@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Brand } from "@/components/brand";
+import { AppearanceSwitch } from "@/components/appearance-control";
 import {
   ArrowDown,
   ArrowRight,
@@ -12,7 +14,6 @@ import {
   LockKeyhole,
   MailSearch,
   ScanLine,
-  Shield,
   ShieldExclamationPoint,
   ShieldCheck,
   Sparkles,
@@ -45,15 +46,6 @@ const steps = [
   ["02", "Review the signals", "Independent checks look at content, sender, links, and available authentication evidence."],
   ["03", "Choose your next step", "Get a clear risk summary with evidence and practical recommendations."],
 ];
-
-function Brand({ compact = false }: { compact?: boolean }) {
-  return (
-    <Link className={`brand${compact ? " brand-compact" : ""}`} href="/" aria-label="PhishGuard home">
-      <span className="brand-mark"><Shield size={19} strokeWidth={2.2} /></span>
-      <span>Phish<span className="brand-light">Guard</span></span>
-    </Link>
-  );
-}
 
 function InspectionPreview() {
   return (
@@ -105,13 +97,14 @@ export default function HomePage() {
     <main className="marketing-page">
       <header className="site-header">
         <div className="container header-inner">
-          <Brand />
+          <Brand priority />
           <nav className="main-nav" aria-label="Main navigation">
             <a href="#capabilities">Capabilities</a>
             <a href="#how-it-works">How it works</a>
             <a href="#principles">Security</a>
           </nav>
           <div className="header-actions">
+            <AppearanceSwitch />
             <Link className="text-link" href="/login">Sign in</Link>
             <Link className="button button-small button-primary" href="/dashboard">Open workspace <ArrowUpRight size={15} /></Link>
           </div>
@@ -121,7 +114,7 @@ export default function HomePage() {
       <section className="hero container">
         <div className="hero-copy">
           <div className="hero-kicker"><span className="kicker-line" /> INTELLIGENT EMAIL THREAT DETECTION</div>
-          <h1>Detect Phishing<br />Before It <span className="headline-accent">Reaches You.</span></h1>
+          <h1>Detect <span className="title-keyword">Phishing</span><br />Before It <span className="headline-accent">Reaches You.</span></h1>
           <p className="hero-lede">Analyze suspicious emails, inspect malicious URLs, and understand cyber threats with intelligent security analysis.</p>
           <div className="hero-actions">
             <Link href="/dashboard/scan" className="button button-primary">Start analyzing <ArrowRight size={17} /></Link>
