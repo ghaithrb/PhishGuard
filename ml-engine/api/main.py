@@ -8,7 +8,9 @@ from pydantic import BaseModel, Field
 
 from preprocessing.text import clean_text
 
-MODEL_PATH = Path(os.environ.get("PG_MODEL_PATH", "models/active.joblib"))
+SERVICE_ROOT = Path(__file__).resolve().parents[1]
+configured_model_path = Path(os.environ.get("PG_MODEL_PATH", "models/active.joblib")).expanduser()
+MODEL_PATH = configured_model_path if configured_model_path.is_absolute() else SERVICE_ROOT / configured_model_path
 API_KEY = os.environ.get("ML_SERVICE_API_KEY", "")
 MODEL_PACK = None
 if MODEL_PATH.is_file():
