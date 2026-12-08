@@ -4,7 +4,7 @@
 
 PhishGuard combines local heuristics, optional consent-based reputation checks, and an optional separately hosted ML classifier. It does not open submitted links, execute email HTML or attachments, store raw email bodies, or present a risk score as a calibrated probability. No trained model, dataset, or evaluation metric is bundled.
 
-**Live demo:** [phishguard-two-phi.vercel.app](https://phishguard-two-phi.vercel.app)
+**Live demo:** [https://phishguard-one-topaz.vercel.app](https://phishguard-one-topaz.vercel.app)
 
 ## Project
 
