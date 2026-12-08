@@ -4,6 +4,24 @@
 
 PhishGuard combines local heuristics, optional consent-based reputation checks, and an optional separately hosted ML classifier. It does not open submitted links, execute email HTML or attachments, store raw email bodies, or present a risk score as a calibrated probability. No trained model, dataset, or evaluation metric is bundled.
 
+**Live demo:** [phishguard-two-phi.vercel.app](https://phishguard-two-phi.vercel.app)
+
+## Screenshots
+
+These browser screenshots use synthetic email samples in local mode. External reputation sharing and ML processing were left disabled.
+
+### SAFE sample
+
+![PhishGuard email scanner showing a SAFE result with a 0/100 risk score and 55% evidence coverage](screenshots/phishguard-safe-email.png)
+
+The sample produced a SAFE result with no heuristic findings. The score is not a guarantee of safety.
+
+### Suspicious sample
+
+![PhishGuard email scanner showing a SUSPICIOUS result with a 59/100 risk score and explanatory findings](screenshots/phishguard-suspicious-email.png)
+
+The sample shows a Reply-To mismatch, urgency language, a credential request, and a private IP URL. The destination was inspected as text and never opened.
+
 ## Requirements
 
 - Node.js 22.6 or newer and npm
@@ -52,11 +70,13 @@ The SQL RLS smoke test is in `supabase/tests/rls.sql`; run it against a disposab
 
 1. Create a Supabase project and configure email/password Auth and the allowed callback URL `/auth/callback`.
 2. Apply `supabase/migrations/0001_initial_schema.sql` using the Supabase SQL Editor or Supabase CLI migrations.
-3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the web application.
-4. Set `SUPABASE_SERVICE_ROLE_KEY` only in server environments. It is required for safe server-side persistence, threat cache writes, audit writes, account deletion, and the shared rate limiter. Never use it in browser code or expose it with a `NEXT_PUBLIC_` prefix.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the web application. The second variable accepts the project's publishable/anon key.
+4. Set `SUPABASE_SERVICE_ROLE_KEY` only in server environments. It accepts the elevated service-role/secret key and is required for safe server-side persistence, threat cache writes, audit writes, account deletion, and the shared rate limiter. Never use it in browser code or expose it with a `NEXT_PUBLIC_` prefix.
 5. Add the public app URL to `NEXT_PUBLIC_SITE_URL` and Supabase Auth redirect allow-list for registration confirmation.
 
 The migration creates a `profiles` row and the basic `user` role when Supabase Auth creates an account. It does not make a second password table. Admin assignment is a database-operator task; clients cannot grant themselves roles.
+
+For your own production deployment, configure your own Supabase project and keys. The production analysis APIs fail closed until the shared rate-limit database function from the migration is available; local development can analyze without Supabase. Never copy private keys from another deployment or commit them to GitHub.
 
 ## Environment variables
 
@@ -88,4 +108,4 @@ Report security issues privately to the repository maintainer. Do not include re
 
 ## Deployment
 
-See [`DEPLOYMENT.md`](DEPLOYMENT.md) for GitHub, Supabase, and Vercel setup. The repository is prepared for the requested `ghaithrb/PhishGuard` repository and `phishguard.vercel.app` hostname, but this workspace has not been published or deployed. Confirm the GitHub remote, account access, Supabase project, and Vercel domain before claiming those steps are complete.
+See [`DEPLOYMENT.md`](DEPLOYMENT.md) for GitHub, Supabase, and Vercel setup. The GitHub repository is [`ghaithrb/PhishGuard-Intelligent-Phishing-Detection`](https://github.com/ghaithrb/PhishGuard-Intelligent-Phishing-Detection). For a separate deployment, connect your own Supabase project, apply the migration, and add the required environment variables in your hosting provider's settings. Keep service-role/secret keys server-only. Provider and ML keys are optional; message or URL data is sent to those services only when the user opts in for a scan.
